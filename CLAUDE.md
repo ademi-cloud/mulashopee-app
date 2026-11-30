@@ -40,7 +40,7 @@ Pembetulan kecil yang jelas (typo, warna, teks) boleh terus dibuat, tetapi berit
 **Database (Supabase):**
 - Setiap jadual baru **wajib** `enable row level security` + policy yang ketat dalam fail migrasi yang sama.
 - Default: tiada akses. Buka hanya apa yang perlu (pengguna baca data sendiri; admin melalui `is_admin()`).
-- Satu-satunya bacaan awam yang dibenarkan: `products` (katalog harga). Jadual lain tidak boleh `using (true)`.
+- Bacaan awam yang dibenarkan: `products` (katalog harga), `fee_settings` dan `commission_rates` (kadar caj Shopee untuk Kalkulator, diluluskan pemilik 30 Nov 2026). Ketiga-tiganya ditulis oleh admin sahaja. Jadual lain tidak boleh `using (true)`.
 - Tulis ke `orders` hanya melalui webhook (service role). Tiada policy insert/update untuk pengguna.
 - Fungsi `security definer` mesti semak `auth.uid()` / `is_admin()` sendiri.
 - Perubahan database = fail baru `supabase/migrations/NNNN_nama.sql`; pemilik jalankan di SQL Editor.
@@ -53,6 +53,7 @@ Pembetulan kecil yang jelas (typo, warna, teks) boleh terus dibuat, tetapi berit
   Tool API BCL **tidak** menyimpan URL webhook — pemilik tambah secara manual di BCL → Webhook Settings.
 - Produk & akses: `lessons.product` kosong = percuma; berbayar dibuka oleh jualan `paid` dengan email sama; `coaching` buka semua.
 - Panduan: ditulis di Notion (database "Panduan Mula Shopee", ID `4215240e458581bcaeccfdbd479261fa`), diterbitkan ke `lessons` (kind `panduan`, lajur `body`) melalui `functions/api/panduan/*` (admin sahaja). Isi berbayar hanya melalui RPC `guide_body`. Rahsia: `NOTION_TOKEN`.
+- Kalkulator Caj: halaman awam `/kalkulator`; kiraan dalam `lib/kalkulator/` diuji terhadap formula artifact asal; kadar dikemas kini admin di dashboard (kad Kadar Caj). Tiada jadual ringkasan kadar pada halaman (keputusan pemilik).
 - Ujian: `npm test` (Vitest) wajib lulus bersama `npm run build` dan `npx tsc -p functions`.
 - Jenama: Brandbook 2022 — oren `#E75224`, biru royal `#2C3688`, kelabu `#2B2B2B`, font Montserrat.
 - Rekod keputusan & senarai semak: Notion → Work Command Centre → Projects → **MulaShopee App**.
