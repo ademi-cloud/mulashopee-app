@@ -1,6 +1,6 @@
 # Reka bentuk: Kalkulator Caj Shopee dalam app — Fasa 1
 
-Tarikh: 27 Nov 2026 · Status: **menunggu approve pemilik**
+Tarikh: 27 Nov 2026 · Dikemas kini 30 Nov 2026 · Status: **diluluskan pemilik (30 Nov 2026)**
 
 ## 1. Tujuan
 
@@ -21,7 +21,9 @@ Keseluruhan projek (dipersetujui pemilik, 27 Nov 2026) dipecah kepada 3 fasa:
 - Halaman awam `/kalkulator` — boleh digunakan **tanpa log masuk**.
 - Semua kiraan artifact dikekalkan: komisen (kluster/Marketplace/Mall/SCP), fi transaksi, fi sokongan
   platform, fi SCP (biasa/hari kempen, had seunit), pre-order, seller baru, barang dikecualikan,
-  baucar seller, untung bersih, fi pesanan tidak berjaya, fi pengeluaran kerap, jadual ringkasan caj.
+  baucar seller, untung bersih, fi pesanan tidak berjaya, fi pengeluaran kerap.
+- **Kalkulator sahaja** — tiada jadual ringkasan caj atau jadual kadar komisen pada halaman (pemilik,
+  30 Nov 2026: elak orang menyalin untuk membuat kalkulator sendiri).
 - **Kalkulator terbalik:** "Berapa saya patut jual?" — masukkan untung sasaran (RM atau % margin),
   dapat harga minimum.
 - **Banding SCP:** keputusan sertai vs tidak sertai SCP sebelah-menyebelah, dengan beza untung.
@@ -33,6 +35,7 @@ Keseluruhan projek (dipersetujui pemilik, 27 Nov 2026) dipecah kepada 3 fasa:
 **Bukan matlamat (Fasa 1)**
 - Simpan produk, akaun, kongsi WhatsApp/gambar (Fasa 2). Statistik penggunaan (Fasa 3).
 - Kategori/sub-kategori terperinci (kekal kluster + kadar yang pengguna masukkan, seperti artifact).
+- Jadual ringkasan caj, jadual komisen mengikut kluster, butang Rendah/Tengah/Tinggi dan petunjuk julat.
 - SEO lanjutan (server-side rendering).
 
 **Anti-matlamat**
@@ -44,10 +47,16 @@ Keseluruhan projek (dipersetujui pemilik, 27 Nov 2026) dipecah kepada 3 fasa:
 ## 3. Kekangan
 
 - Kadar dalam artifact = versi terkini Seller Education Hub (disahkan pemilik). Sumber: artikel
-  3503, 6799, 16038, 1094, 5161.
-- Peraturan `CLAUDE.md`: RLS wajib; **satu-satunya bacaan awam ialah `products`**. Kalkulator awam perlu
-  membaca kadar tanpa log masuk → **perlu kelulusan pemilik untuk menambah 2 jadual kadar sebagai
-  bacaan awam** (lihat §8). Kadar caj Shopee ialah maklumat awam, bukan data peribadi.
+  3503, 6799, 16038, 1094, 5161. Artikel 3503 (31-07-2026) dibandingkan baris demi baris pada 30 Nov 2026:
+  fi transaksi, fi platform, seller baru, pre-order, pengeluaran (3 percuma) dan SST 6% fi pesanan gagal sepadan.
+  **Pembetulan:** FSF = caj pos sebenar **+** rebat pos Shopee, bundar ke atas 2 titik perpuluhan (artifact
+  menolak rebat — salah). RSF juga dibundar ke atas.
+- **Belum disahkan** (jadual bergambar tidak tersalin dari artikel): kadar komisen Marketplace & Mall,
+  fi pengeluaran RM0.12, fi SCP 5.94% / 8.10% / had RM108. Angka artifact digunakan; pemilik boleh
+  membetulkan melalui borang admin.
+- Peraturan `CLAUDE.md`: RLS wajib; bacaan awam asalnya hanya `products`. **Pemilik meluluskan (30 Nov 2026)**
+  `fee_settings` dan `commission_rates` sebagai bacaan awam (tulis: admin sahaja); `CLAUDE.md` dikemas kini.
+  Kadar caj Shopee ialah maklumat awam, bukan data peribadi.
 - Satu feature = satu PR; ujian automatik wajib.
 
 ## 4. Pendekatan
@@ -79,8 +88,12 @@ Keseluruhan projek (dipersetujui pemilik, 27 Nov 2026) dipecah kepada 3 fasa:
 | `new_seller_days` / `new_seller_orders` | 120 / 200 | 0–1000 / 0–10000 |
 | `reviewed_on` | 2026-11-26 | tarikh |
 
-**`commission_rates`** — `(seller_type 'mp'|'mall', cluster, scp boolean, min_pct, max_pct)`,
-16 baris dari artifact, `check (0 <= min_pct <= max_pct <= 40)`, unik pada `(seller_type, cluster, scp)`.
+**`commission_rates`** — `(seller_type 'mp'|'mall', cluster, scp boolean, default_pct)`, 16 baris,
+`check (0 <= default_pct <= 40)`, unik pada `(seller_type, cluster, scp)`. `default_pct` = kadar anggaran
+yang diisi bila pengguna memilih kluster (nilai awal = titik tengah julat artifact, dikira seperti artifact
+`round(lo+hi)/2`): Marketplace SCP / bukan SCP — Electronics 11 / 13.5, Fashion 12.5 / 15.5, FMCG 7.5 / 8.5,
+Lifestyle 12.5 / 15; Mall SCP / bukan SCP — Electronics 14 / 16.5, Fashion 15.5 / 18, FMCG 11 / 14.5,
+Lifestyle 16 / 18.5. Julat min/maks tidak disimpan atau dipaparkan.
 
 RLS: `select` untuk semua (termasuk tanpa log masuk); `insert/update/delete` hanya `is_admin()`.
 
@@ -91,7 +104,8 @@ RLS: `select` untuk semua (termasuk tanpa log masuk); `insert/update/delete` han
 - `priceFor(target, input, settings, rates) → number | null` — harga seunit minimum untuk capai untung
   RM atau % margin; carian binari (kerana bundaran & had SCP), ketepatan RM0.01; `null` jika mustahil.
 - `compareScp(input, …) → { tanpa, dengan, beza }`.
-- `failedOrderFee(...)`, `withdrawFee(...)`.
+- `failedOrderFee(actual, rebate, returnFee, settings)` — FSF = bundar ke atas(actual + rebate),
+  RSF = bundar ke atas(returnFee), SST = `uof_sst_pct` atas (FSF + RSF). `withdrawFee(perWeek, settings)`.
 - `suggest(result, input) → Suggestion[]` — peraturan (keputusan Claude, boleh diubah):
 
 | Keadaan | Cadangan |
@@ -104,15 +118,18 @@ RLS: `select` untuk semua (termasuk tanpa log masuk); `insert/update/delete` han
 
 - **Ujian oracle:** fungsi kiraan artifact dijalankan dalam ujian sebagai rujukan; hasil `calculate`
   mesti sama tepat (RM0.00) untuk set input contoh (lalai artifact, Mall, SCP + kempen, pre-order,
-  seller baru, dikecualikan, kuantiti 3, baucar 0).
+  seller baru, dikecualikan, kuantiti 3, baucar 0). Pengecualian: fi pesanan gagal diuji terhadap formula
+  artikel 3503 (bukan artifact).
 
 ### 5.3 Paparan awam `/kalkulator`
 
 - Header Mula Shopee (logo, "Log masuk" / "Ruang Ahli"). Tidak perlu log masuk.
 - Tiga tab: **Kira untung** (seperti artifact: input + resit melekat) · **Cari harga jual** ·
   **Banding SCP**.
-- Bahagian fi pesanan gagal & pengeluaran kerap, jadual ringkasan caj (dari DB), "Kadar disemak: <tarikh>",
-  pautan sumber Shopee, penafian "Anggaran sahaja; bukan alat rasmi Shopee".
+- Kluster dipilih → medan kadar komisen diisi `default_pct` (ikut Marketplace/Mall & SCP); pengguna boleh
+  menukar kepada kadar sebenar. Tiada butang Rendah/Tengah/Tinggi, tiada petunjuk julat.
+- Bahagian fi pesanan gagal & pengeluaran kerap, "Kadar disemak: <tarikh>", pautan sumber Shopee,
+  penafian "Anggaran sahaja; bukan alat rasmi Shopee". **Tiada** jadual ringkasan caj.
 - Input disimpan dalam pelayar (seperti artifact) supaya kekal bila kembali.
 - Jika DB gagal dibaca → guna kadar lalai terbina (sama dengan nilai awal migrasi) + nota kecil.
 - Pautan masuk: landing page (header + kad "Alat percuma"), Ruang Ahli (tab **Kalkulator**).
@@ -120,8 +137,8 @@ RLS: `select` untuk semua (termasuk tanpa log masuk); `insert/update/delete` han
 
 ### 5.4 Borang admin (dashboard)
 
-Kad **Kadar Caj Shopee**: medan untuk semua `fee_settings` + jadual 16 kadar komisen + tarikh disemak.
-Semakan sebelum simpan (had sama seperti §5.1, min ≤ max). Simpan melalui Supabase (RLS admin).
+Kad **Kadar Caj Shopee**: medan untuk semua `fee_settings` + jadual 16 kadar komisen anggaran + tarikh disemak.
+Semakan sebelum simpan (had sama seperti §5.1). Simpan melalui Supabase (RLS admin).
 Mesej berjaya/ralat.
 
 ## 6. Ujian
@@ -137,7 +154,10 @@ Mesej berjaya/ralat.
 
 Susun atur tepat, nama komponen, teks kecil, warna bar "ke mana RM pergi" (dalam palet Mula Shopee).
 
-## 8. Perlu keputusan pemilik
+## 8. Keputusan pemilik (30 Nov 2026)
 
-- **Kecualian peraturan bacaan awam:** benarkan `fee_settings` dan `commission_rates` dibaca awam
-  (tanpa log masuk). `CLAUDE.md` akan dikemas kini untuk menyenaraikan kecualian ini.
+- Halaman kalkulator sahaja; jadual ringkasan & jadual kadar dibuang.
+- `fee_settings` dan `commission_rates` boleh dibaca awam (pendekatan A); hanya admin boleh mengubah.
+- Butang Rendah/Tengah/Tinggi dibuang; pilih kluster mengisi satu kadar anggaran.
+- FSF ikut artikel Shopee (tambah rebat).
+- Jadual yang belum disahkan: guna angka artifact; pemilik betulkan melalui borang admin.
