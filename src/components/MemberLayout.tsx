@@ -11,6 +11,7 @@ export default function MemberLayout() {
     { to: '/ahli', label: 'Utama', end: true },
     { to: '/ahli/video', label: 'Video' },
     { to: '/ahli/panduan', label: 'Panduan' },
+    { to: '/kalkulator', label: 'Kalkulator' },
   ]
 
   return (
