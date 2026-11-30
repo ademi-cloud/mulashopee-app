@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import FeeRatesForm from '../components/FeeRatesForm'
 import PublishGuides from '../components/PublishGuides'
 import { useAuth } from '../lib/auth'
 import { formatRM, greeting, longDate, percentChange } from '../lib/format'
@@ -71,6 +72,8 @@ export default function AdminDashboard() {
       </div>
 
       <PublishGuides />
+
+      <FeeRatesForm />
 
       <section className="mt">
         <h2 className="section-label">Jualan terkini</h2>

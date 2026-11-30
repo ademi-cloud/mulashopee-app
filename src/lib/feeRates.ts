@@ -66,3 +66,23 @@ export function useFeeRates(client: RatesClient): FeeRates | null {
   }, [client])
   return state
 }
+
+/** FeeSettings → baris jadual fee_settings (snake_case). */
+export function toSettingsRow(s: FeeSettings) {
+  return {
+    transaction_pct: s.transactionPct,
+    platform_fee_rm: s.platformFeeRm,
+    commission_sst_pct: s.commissionSstPct,
+    scp_pct: s.scpPct,
+    scp_campaign_pct: s.scpCampaignPct,
+    scp_cap_rm: s.scpCapRm,
+    preorder_pct: s.preorderPct,
+    uof_sst_pct: s.uofSstPct,
+    withdraw_fee_rm: s.withdrawFeeRm,
+    withdraw_free_per_week: s.withdrawFreePerWeek,
+    new_seller_days: s.newSellerDays,
+    new_seller_orders: s.newSellerOrders,
+    reviewed_on: s.reviewedOn,
+    updated_at: new Date().toISOString(),
+  }
+}
