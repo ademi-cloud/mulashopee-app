@@ -19,7 +19,10 @@ export default function Landing() {
     <div className="landing">
       <header className="landing-nav container">
         <Logo />
-        <Link to="/login" className="btn btn-outline btn-sm">Log masuk ahli</Link>
+        <nav className="row">
+          <Link to="/kalkulator" className="btn-link">Kalkulator Caj</Link>
+          <Link to="/login" className="btn btn-outline btn-sm">Log masuk ahli</Link>
+        </nav>
       </header>
 
       <section className="hero container">
@@ -45,6 +48,13 @@ export default function Landing() {
               <p className="muted">{f.text}</p>
             </div>
           ))}
+        </div>
+        <div className="card upsell mt">
+          <div>
+            <b>🧮 Alat percuma: Kalkulator Caj Shopee</b>
+            <span className="muted block">Kira caj, untung bersih dan harga jual yang masih untung. Tanpa daftar.</span>
+          </div>
+          <Link className="btn btn-outline btn-sm" to="/kalkulator">Cuba sekarang</Link>
         </div>
         <div className="row mt">
           <Link className="btn btn-primary" to="/login?daftar=1">Daftar & akses sekarang</Link>

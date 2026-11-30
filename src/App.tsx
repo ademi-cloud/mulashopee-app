@@ -5,6 +5,7 @@ import MemberHome from './pages/MemberHome'
 import Lessons from './pages/Lessons'
 import AdminDashboard from './pages/AdminDashboard'
 import GuidePage from './pages/GuidePage'
+import Calculator from './pages/Calculator'
 import MemberLayout from './components/MemberLayout'
 import { RequireAdmin, RequireAuth } from './components/Guards'
 
@@ -13,6 +14,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/kalkulator" element={<Calculator />} />
       <Route element={<RequireAuth><MemberLayout /></RequireAuth>}>
         <Route path="/ahli" element={<MemberHome />} />
         <Route path="/ahli/video" element={<Lessons kind="video" />} />
