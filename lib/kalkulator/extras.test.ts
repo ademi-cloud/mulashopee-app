@@ -46,6 +46,13 @@ describe('compareScp', () => {
     expect(c.with.fees.find((f) => f.key === 'commission')!.detail).toContain('12.5%')
   })
 
+  it('gives the same answer whether SCP is already switched on or not', () => {
+    const off = compareScp({ ...base, scp: false, ratePct: defaultRate(DEFAULT_RATES, 'mp', 'Fashion', false) }, S, DEFAULT_RATES, 'Fashion')
+    const on = compareScp({ ...base, scp: true, ratePct: defaultRate(DEFAULT_RATES, 'mp', 'Fashion', true) }, S, DEFAULT_RATES, 'Fashion')
+    expect(on.diff).toBeCloseTo(off.diff, 2)
+    expect(on.without.fees.find((f) => f.key === 'commission')!.detail).toContain('15.5%')
+  })
+
   it('keeps the user rate when they typed their own', () => {
     const c = compareScp({ ...base, ratePct: 9 }, S, DEFAULT_RATES, 'Fashion')
     expect(c.with.fees.find((f) => f.key === 'commission')!.detail).toContain('9%')

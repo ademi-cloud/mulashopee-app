@@ -2,36 +2,22 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
 import InputPanel from '../components/calc/InputPanel'
-import OtherFees, { type OtherState } from '../components/calc/OtherFees'
-import PriceTab, { type Target } from '../components/calc/PriceTab'
+import OtherFees from '../components/calc/OtherFees'
+import PriceTab from '../components/calc/PriceTab'
 import ProfitTab from '../components/calc/ProfitTab'
 import ScpTab from '../components/calc/ScpTab'
 import { useAuth } from '../lib/auth'
 import { useFeeRates } from '../lib/feeRates'
 import { supabase } from '../lib/supabase'
 import { calculate } from '../../lib/kalkulator/calc'
-import { DEFAULT_RATES, defaultRate } from '../../lib/kalkulator/defaults'
+import { DEFAULT_RATES, DEFAULT_SETTINGS, defaultRate } from '../../lib/kalkulator/defaults'
 import { suggest } from '../../lib/kalkulator/extras'
 import type { CalcInput, Cluster } from '../../lib/kalkulator/types'
-
-const KEY = 'mulashopee-kalkulator'
-
-type Saved = { input: CalcInput; cluster: Cluster; target: Target; other: OtherState; rateTouched: boolean }
-
-const START: Saved = {
-  input: { sellerType: 'mp', price: 49.9, qty: 1, voucher: 5, ship: 4.9, cogs: 20, pack: 1, ratePct: defaultRate(DEFAULT_RATES, 'mp', 'Fashion', false), scp: false, campaign: false, preorder: false, newSeller: false, exempt: false },
-  cluster: 'Fashion',
-  target: { kind: 'pct', value: 20 },
-  other: { actual: 10.5, rebate: 4.5, returnFee: 6, withdrawals: 5 },
-  rateTouched: false,
-}
+import { parseSaved, START, STORAGE_KEY, type Saved } from '../lib/calcStorage'
 
 function load(): Saved {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return START
-    const s = JSON.parse(raw) as Partial<Saved>
-    return { ...START, ...s, input: { ...START.input, ...s.input }, other: { ...START.other, ...s.other }, target: { ...START.target, ...s.target } }
+    return parseSaved(localStorage.getItem(STORAGE_KEY))
   } catch {
     return START
   }
@@ -64,13 +50,14 @@ export default function Calculator() {
   }, [])
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     } catch {
       /* storan penuh / disekat: abaikan */
     }
   }, [state])
 
-  const settings = fee?.settings
+  // Kira terus dengan kadar simpanan; tukar kepada kadar database bila tiba.
+  const settings = fee?.settings ?? DEFAULT_SETTINGS
   const rates = fee?.rates ?? DEFAULT_RATES
 
   // Bila kadar dari database tiba, kemas kini kadar anggaran jika pengguna belum menaipnya sendiri.

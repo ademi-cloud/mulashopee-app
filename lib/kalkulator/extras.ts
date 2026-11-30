@@ -24,10 +24,13 @@ export function priceFor(target: { kind: 'rm' | 'pct'; value: number }, input: C
 }
 
 export function compareScp(input: CalcInput, s: FeeSettings, rates: CommissionRate[], cluster: Cluster) {
-  const nonDefault = defaultRate(rates, input.sellerType, cluster, false)
-  const scpRate = input.ratePct === nonDefault ? defaultRate(rates, input.sellerType, cluster, true) : input.ratePct
-  const without = calculate({ ...input, scp: false, campaign: false }, s)
-  const withScp = calculate({ ...input, scp: true, ratePct: scpRate }, s)
+  // Jika pengguna masih guna kadar anggaran (untuk status SCP semasa), bandingkan kadar anggaran
+  // bukan SCP vs SCP. Jika pengguna menaip kadar sendiri, guna kadar itu di kedua-dua belah.
+  const usingDefault = input.ratePct === defaultRate(rates, input.sellerType, cluster, input.scp)
+  const withoutRate = usingDefault ? defaultRate(rates, input.sellerType, cluster, false) : input.ratePct
+  const withRate = usingDefault ? defaultRate(rates, input.sellerType, cluster, true) : input.ratePct
+  const without = calculate({ ...input, scp: false, campaign: false, ratePct: withoutRate }, s)
+  const withScp = calculate({ ...input, scp: true, ratePct: withRate }, s)
   return { without, with: withScp, diff: r2(withScp.profit - without.profit) }
 }
 

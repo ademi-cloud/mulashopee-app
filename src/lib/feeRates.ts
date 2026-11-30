@@ -35,9 +35,13 @@ function mapSettings(r: SettingsRow): FeeSettings {
 const fallback = (): FeeRates => ({ settings: DEFAULT_SETTINGS, rates: DEFAULT_RATES, fallback: true })
 
 /** Baca kadar caj dari database; jika gagal, guna kadar lalai terbina. */
-export async function loadFeeRates(client: RatesClient): Promise<FeeRates> {
+export async function loadFeeRates(client: RatesClient, timeoutMs = 5000): Promise<FeeRates> {
   try {
-    const [s, r] = await Promise.all([client.from('fee_settings').select('*'), client.from('commission_rates').select('*')])
+    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))
+    const [s, r] = await Promise.race([
+      Promise.all([client.from('fee_settings').select('*'), client.from('commission_rates').select('*')]),
+      timeout,
+    ])
     const rows = (s.data as SettingsRow[] | null) ?? []
     if (s.error || r.error || !rows.length) return fallback()
     const settings = mapSettings(rows[0])

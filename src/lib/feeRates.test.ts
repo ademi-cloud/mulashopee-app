@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { loadFeeRates, type RatesClient } from './feeRates'
 import { DEFAULT_RATES, DEFAULT_SETTINGS } from '../../lib/kalkulator/defaults'
 
@@ -46,5 +46,16 @@ describe('loadFeeRates', () => {
     }))
     expect(r.settings.transactionPct).toBe(3.78)
     expect(r.rates[0].defaultPct).toBe(11)
+  })
+
+  it('falls back to defaults when the database hangs', async () => {
+    vi.useFakeTimers()
+    const hanging: RatesClient = { from: () => ({ select: () => new Promise(() => {}) }) }
+    const p = loadFeeRates(hanging, 5000)
+    await vi.advanceTimersByTimeAsync(5001)
+    const r = await p
+    vi.useRealTimers()
+    expect(r.fallback).toBe(true)
+    expect(r.settings).toEqual(DEFAULT_SETTINGS)
   })
 })
