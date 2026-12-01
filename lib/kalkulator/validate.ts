@@ -10,6 +10,7 @@ export const FIELDS: { key: NumKey; label: string; unit: '%' | 'RM' | ''; min: n
   { key: 'scpPct', label: 'Fi SCP (hari biasa)', unit: '%', min: 0, max: 30 },
   { key: 'scpCampaignPct', label: 'Fi SCP (hari kempen)', unit: '%', min: 0, max: 30 },
   { key: 'scpCapRm', label: 'Had fi SCP seunit', unit: 'RM', min: 0, max: 1000 },
+  { key: 'scpMsmeDiscountPct', label: 'Diskaun fi SCP MSME (mata %)', unit: '%', min: 0, max: 10 },
   { key: 'preorderPct', label: 'Fi pre-order', unit: '%', min: 0, max: 20 },
   { key: 'uofSstPct', label: 'SST fi pesanan gagal', unit: '%', min: 0, max: 20 },
   { key: 'withdrawFeeRm', label: 'Fi pengeluaran kerap', unit: 'RM', min: 0, max: 10 },

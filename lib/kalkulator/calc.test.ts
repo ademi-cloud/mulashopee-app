@@ -6,7 +6,7 @@ import type { CalcInput } from './types'
 
 const base: CalcInput = {
   sellerType: 'mp', price: 49.9, qty: 1, voucher: 5, ship: 4.9, cogs: 20, pack: 1, ratePct: 14,
-  scp: false, campaign: false, preorder: false, newSeller: false, exempt: false,
+  scp: false, campaign: false, preorder: false, newSeller: false, exempt: false, msme: false,
 }
 
 const cases: [string, Partial<CalcInput>][] = [
@@ -68,5 +68,30 @@ describe('calculate', () => {
     const r = calculate({ ...base, voucher: 0, ship: 0, price: 100 }, { ...DEFAULT_SETTINGS, transactionPct: 5, platformFeeRm: 1 })
     expect(r.fees.find((f) => f.key === 'transaction')?.amount).toBe(5)
     expect(r.fees.find((f) => f.key === 'platform')?.amount).toBe(1)
+  })
+
+  it('MSME seller pays the discounted SCP fee (Shopee example RM10.13)', () => {
+    const one = { ...base, price: 10.13, voucher: 0, ship: 0, scp: true, msme: true }
+    expect(calculate(one, DEFAULT_SETTINGS).fees.find((f) => f.key === 'scp')?.amount).toBe(0.27)
+    expect(calculate({ ...one, campaign: true }, DEFAULT_SETTINGS).fees.find((f) => f.key === 'scp')?.amount).toBe(0.49)
+    expect(calculate({ ...one, msme: false }, DEFAULT_SETTINGS).fees.find((f) => f.key === 'scp')?.amount).toBe(0.6)
+  })
+
+  it('MSME discount only applies to Marketplace', () => {
+    const mall = { ...base, sellerType: 'mall' as const, price: 10.13, voucher: 0, ship: 0, scp: true, msme: true }
+    expect(calculate(mall, DEFAULT_SETTINGS).fees.find((f) => f.key === 'scp')?.amount).toBe(0.6)
+  })
+
+  it('MSME SCP fee keeps the RM108 cap', () => {
+    const big = { ...base, price: 5000, voucher: 0, ship: 0, scp: true, campaign: true, msme: true }
+    expect(calculate(big, DEFAULT_SETTINGS).fees.find((f) => f.key === 'scp')?.amount).toBe(108)
+  })
+
+  it('Shopee SCP examples (non-MSME) match', () => {
+    const fee = (price: number, campaign: boolean) => calculate({ ...base, price, voucher: 0, ship: 0, scp: true, campaign }, DEFAULT_SETTINGS).fees.find((f) => f.key === 'scp')?.amount
+    expect(fee(10.13, false)).toBe(0.6)
+    expect(fee(2160, false)).toBe(108)
+    expect(fee(10.13, true)).toBe(0.82)
+    expect(fee(2160, true)).toBe(108)
   })
 })

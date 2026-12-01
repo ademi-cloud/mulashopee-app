@@ -9,6 +9,8 @@ export type FeeSettings = {
   scpPct: number
   scpCampaignPct: number
   scpCapRm: number
+  /** Diskaun fi SCP untuk seller MSME, dalam mata peratus sebelum SST (cth. 3 → 5.5% jadi 2.5%). */
+  scpMsmeDiscountPct: number
   preorderPct: number
   uofSstPct: number
   withdrawFeeRm: number
@@ -34,6 +36,8 @@ export type CalcInput = {
   preorder: boolean
   newSeller: boolean
   exempt: boolean
+  /** Seller MSME (Marketplace sahaja): diskaun fi SCP. */
+  msme?: boolean
 }
 
 export type FeeLine = {

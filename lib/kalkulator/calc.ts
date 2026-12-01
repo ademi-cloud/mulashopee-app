@@ -37,12 +37,15 @@ export function calculate(input: CalcInput, s: FeeSettings): CalcResult {
     { key: 'platform', label: 'Fi sokongan platform', amount: r2(s.platformFeeRm), detail: 'Tetap, sekali sepesanan' },
   ]
   if (i.scp) {
-    const cr = (i.campaign ? s.scpCampaignPct : s.scpPct) / 100
+    const msme = !!i.msme && i.sellerType === 'mp'
+    const fullPct = i.campaign ? s.scpCampaignPct : s.scpPct // sudah termasuk SST
+    const cutPct = msme ? s.scpMsmeDiscountPct * (1 + s.commissionSstPct / 100) : 0
+    const cr = Math.max(0, fullPct - cutPct) / 100
     fees.push({
       key: 'scp',
       label: 'Fi Cashback (SCP)',
       amount: r2(Math.min(unit * cr, s.scpCapRm) * i.qty),
-      detail: `${pct(cr * 100)}${i.campaign ? ' hari kempen' : ''}, had ${rm(s.scpCapRm)} seunit`,
+      detail: `${pct(r2(cr * 100))}${i.campaign ? ' hari kempen' : ''}${msme ? ' (MSME)' : ''}, had ${rm(s.scpCapRm)} seunit`,
     })
   }
   if (i.preorder) {
