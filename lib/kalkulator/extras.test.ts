@@ -7,7 +7,7 @@ import type { CalcInput } from './types'
 const S = DEFAULT_SETTINGS
 const base: CalcInput = {
   sellerType: 'mp', price: 49.9, qty: 1, voucher: 5, ship: 4.9, cogs: 20, pack: 1, ratePct: 15.5,
-  scp: false, campaign: false, preorder: false, newSeller: false, exempt: false,
+  scp: false, campaign: false, preorder: false, newSeller: false, exempt: false, msme: false,
 }
 
 describe('priceFor', () => {

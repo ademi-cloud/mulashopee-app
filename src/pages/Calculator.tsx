@@ -80,7 +80,7 @@ export default function Calculator() {
         ...s,
         cluster,
         rateTouched: false,
-        input: { ...s.input, sellerType, scp, campaign: scp ? s.input.campaign : false, newSeller: sellerType === 'mp' ? s.input.newSeller : false, ratePct: defaultRate(rates, sellerType, cluster, scp) },
+        input: { ...s.input, sellerType, scp, campaign: scp ? s.input.campaign : false, newSeller: sellerType === 'mp' ? s.input.newSeller : false, msme: sellerType === 'mp' && scp ? s.input.msme : false, ratePct: defaultRate(rates, sellerType, cluster, scp) },
       }
     })
   const goTab = (hash: string) => {

@@ -22,6 +22,8 @@ function mapSettings(r: SettingsRow): FeeSettings {
     scpPct: num(r.scp_pct),
     scpCampaignPct: num(r.scp_campaign_pct),
     scpCapRm: num(r.scp_cap_rm),
+    // Lajur baru (migrasi 0005): guna nilai lalai jika belum wujud.
+    scpMsmeDiscountPct: r.scp_msme_discount_pct === undefined || r.scp_msme_discount_pct === null ? DEFAULT_SETTINGS.scpMsmeDiscountPct : num(r.scp_msme_discount_pct),
     preorderPct: num(r.preorder_pct),
     uofSstPct: num(r.uof_sst_pct),
     withdrawFeeRm: num(r.withdraw_fee_rm),
@@ -80,6 +82,7 @@ export function toSettingsRow(s: FeeSettings) {
     scp_pct: s.scpPct,
     scp_campaign_pct: s.scpCampaignPct,
     scp_cap_rm: s.scpCapRm,
+    scp_msme_discount_pct: s.scpMsmeDiscountPct,
     preorder_pct: s.preorderPct,
     uof_sst_pct: s.uofSstPct,
     withdraw_fee_rm: s.withdrawFeeRm,

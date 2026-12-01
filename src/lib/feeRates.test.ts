@@ -24,6 +24,24 @@ describe('loadFeeRates', () => {
     expect(r.rates).toEqual([{ sellerType: 'mp', cluster: 'Fashion', scp: false, defaultPct: 16 }])
   })
 
+  it('uses the default MSME discount when the column is not there yet (migration 0005 not run)', async () => {
+    const r = await loadFeeRates(fake({
+      fee_settings: { data: [settingsRow], error: null },
+      commission_rates: { data: [], error: null },
+    }))
+    expect(r.fallback).toBe(false)
+    expect(r.settings.transactionPct).toBe(4)
+    expect(r.settings.scpMsmeDiscountPct).toBe(3)
+  })
+
+  it('reads the MSME discount from the database', async () => {
+    const r = await loadFeeRates(fake({
+      fee_settings: { data: [{ ...settingsRow, scp_msme_discount_pct: '2.5' }], error: null },
+      commission_rates: { data: [], error: null },
+    }))
+    expect(r.settings.scpMsmeDiscountPct).toBe(2.5)
+  })
+
   it('useFeeRates falls back to defaults on error', async () => {
     const r = await loadFeeRates(fake({
       fee_settings: { data: null, error: { message: 'boom' } },

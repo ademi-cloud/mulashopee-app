@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: FeeSettings = {
   scpPct: 5.94,
   scpCampaignPct: 8.1,
   scpCapRm: 108,
+  scpMsmeDiscountPct: 3,
   preorderPct: 2.16,
   uofSstPct: 6,
   withdrawFeeRm: 0.12,

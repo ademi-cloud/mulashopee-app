@@ -30,4 +30,8 @@ describe('validateSettings', () => {
     expect(validateSettings({ ...DEFAULT_SETTINGS, reviewedOn: '31/11/2026' }, DEFAULT_RATES)[0]).toContain('Tarikh')
     expect(validateSettings({ ...DEFAULT_SETTINGS, reviewedOn: '2026-02-30' }, DEFAULT_RATES)[0]).toContain('Tarikh')
   })
+
+  it('rejects an MSME discount above 10', () => {
+    expect(validateSettings({ ...DEFAULT_SETTINGS, scpMsmeDiscountPct: 15 }, DEFAULT_RATES)[0]).toContain('MSME')
+  })
 })

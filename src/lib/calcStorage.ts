@@ -8,7 +8,7 @@ export const STORAGE_KEY = 'mulashopee-kalkulator'
 export type Saved = { input: CalcInput; cluster: Cluster; target: Target; other: OtherState; rateTouched: boolean }
 
 export const START: Saved = {
-  input: { sellerType: 'mp', price: 49.9, qty: 1, voucher: 5, ship: 4.9, cogs: 20, pack: 1, ratePct: defaultRate(DEFAULT_RATES, 'mp', 'Fashion', false), scp: false, campaign: false, preorder: false, newSeller: false, exempt: false },
+  input: { sellerType: 'mp', price: 49.9, qty: 1, voucher: 5, ship: 4.9, cogs: 20, pack: 1, ratePct: defaultRate(DEFAULT_RATES, 'mp', 'Fashion', false), scp: false, campaign: false, preorder: false, newSeller: false, exempt: false, msme: false },
   cluster: 'Fashion',
   target: { kind: 'pct', value: 20 },
   other: { actual: 10.5, rebate: 4.5, returnFee: 6, withdrawals: 5 },

@@ -75,6 +75,7 @@ export default function InputPanel({ input, cluster, onChange, onRateContext }: 
         <div className="calc-toggles">
           <Toggle checked={input.scp} title="Sertai Shopee Cashback Programme (SCP)" note="Fi servis tambahan; kadar komisen SCP biasanya lebih rendah" onToggle={(scp) => onRateContext({ scp })} />
           {input.scp && <Toggle checked={input.campaign} title="Hari kempen" note="Fi SCP lebih tinggi pada hari kempen" onToggle={(campaign) => onChange({ campaign })} />}
+          {input.scp && input.sellerType === 'mp' && <Toggle checked={!!input.msme} title="Seller MSME" note="≤ 200 pesanan dan GMV ≤ RM3,000 bulan lepas — diskaun fi SCP" onToggle={(msme) => onChange({ msme })} />}
           <Toggle checked={input.preorder} title="Item pre-order" note="Fi servis pre-order dikenakan" onToggle={(preorder) => onChange({ preorder })} />
           {input.sellerType === 'mp' && <Toggle checked={input.newSeller} title="Seller baru, komisen belum dikenakan" note="Sehingga produk pertama melebihi 120 hari atau 200 pesanan selesai" onToggle={(newSeller) => onChange({ newSeller })} />}
           <Toggle checked={input.exempt} title="Barang keperluan dikecualikan" note="Cth: beras, minyak, gula, tepung, telur. Jika dikurangkan (bukan dikecualikan), masukkan kadar sebenar di atas" onToggle={(exempt) => onChange({ exempt })} />
