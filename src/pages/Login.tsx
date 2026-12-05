@@ -2,14 +2,15 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import Logo from '../components/Logo'
 import { useAuth } from '../lib/auth'
+import { safeNext } from '../lib/savedProducts'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 
 export default function Login() {
   const { session } = useAuth()
   const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from ?? '/ahli'
-
   const [params] = useSearchParams()
+  const next = params.get('next')
+  const from = safeNext(next ?? (location.state as { from?: string } | null)?.from)
   const [mode, setMode] = useState<'login' | 'signup'>(params.has('daftar') ? 'signup' : 'login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')

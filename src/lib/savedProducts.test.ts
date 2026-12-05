@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import { clearPending, listProducts, readPending, safeNext, savePendingIfAny, saveProduct, writePending, PENDING_KEY, type Db, type KV } from './savedProducts'
+import { START } from './calcStorage'
+
+const memory = (): KV & { map: Map<string, string> } => {
+  const map = new Map<string, string>()
+  return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) }
+}
+
+type Call = { table: string; op: string; arg?: unknown }
+function fakeDb(result: { data: unknown; error: unknown }, calls: Call[] = []): Db {
+  const chain = (table: string, op: string, arg?: unknown) => {
+    calls.push({ table, op, arg })
+    const p = Promise.resolve(result)
+    const c: Record<string, unknown> = {
+      select: () => c, order: () => c, eq: () => c, single: () => c,
+      then: (a: (v: unknown) => unknown, b: (e: unknown) => unknown) => p.then(a, b),
+    }
+    return c
+  }
+  return {
+    from: (table: string) => ({
+      select: (cols: string) => chain(table, 'select', cols),
+      insert: (row: unknown) => chain(table, 'insert', row),
+      update: (row: unknown) => chain(table, 'update', row),
+      delete: () => chain(table, 'delete'),
+    }),
+  } as unknown as Db
+}
+
+const row = { id: 'p1', name: 'Baju', input: { price: 50 }, cluster: 'Fashion', monthly_orders: 200, updated_at: '2026-12-05T00:00:00Z' }
+
+describe('safeNext', () => {
+  it('safeNext rejects external targets', () => {
+    for (const bad of ['//evil.com', 'https://x', 'javascript:alert(1)', '/\\evil.com', '', null, 'kalkulator'])
+      expect(safeNext(bad)).toBe('/ahli')
+    expect(safeNext('/kalkulator')).toBe('/kalkulator')
+    expect(safeNext('/kalkulator/produk')).toBe('/kalkulator/produk')
+  })
+})
+
+describe('saved products', () => {
+  it('saveProduct maps to snake_case row', async () => {
+    const calls: Call[] = []
+    const p = await saveProduct(fakeDb({ data: row, error: null }, calls), { name: ' Baju ', input: START.input, cluster: 'Fashion', monthlyOrders: NaN })
+    expect(calls[0]).toEqual({ table: 'saved_products', op: 'insert', arg: { name: 'Baju', input: START.input, cluster: 'Fashion', monthly_orders: null } })
+    expect(p.id).toBe('p1')
+    expect(p.monthlyOrders).toBe(200)
+  })
+
+  it('listProducts maps rows and fills missing input fields', async () => {
+    const [p] = await listProducts(fakeDb({ data: [{ ...row, input: { price: 50, cogs: null }, cluster: 'Bogus', monthly_orders: null }], error: null }))
+    expect(p.input.price).toBe(50)
+    expect(p.input.roas).toBe(0)
+    expect(p.input.msme).toBe(false)
+    expect(p.input.sellerType).toBe('mp')
+    expect(Number.isNaN(p.input.cogs)).toBe(true)
+    expect(p.cluster).toBe(START.cluster)
+    expect(p.monthlyOrders).toBeNull()
+  })
+
+  it('saveProduct turns the 100 limit into a friendly message', async () => {
+    await expect(saveProduct(fakeDb({ data: null, error: { message: 'Had 100 produk' } }), { name: 'x', input: START.input, cluster: 'Fashion', monthlyOrders: null }))
+      .rejects.toThrow(/100 produk/)
+  })
+})
+
+describe('pending product', () => {
+  const pending = { name: 'Baju', input: START.input, cluster: 'Fashion' as const, monthlyOrders: null }
+
+  it('pending product is removed only after a successful save', async () => {
+    const kv = memory()
+    writePending(pending, kv)
+    expect(readPending(kv)?.name).toBe('Baju')
+    expect(await savePendingIfAny(fakeDb({ data: null, error: { message: 'network' } }), kv)).toBe('error')
+    expect(readPending(kv)).not.toBeNull()
+    const calls: Call[] = []
+    expect(await savePendingIfAny(fakeDb({ data: row, error: null }, calls), kv)).toBe('saved')
+    expect(readPending(kv)).toBeNull()
+    expect(calls.filter((c) => c.op === 'insert')).toHaveLength(1)
+    expect(await savePendingIfAny(fakeDb({ data: row, error: null }), kv)).toBe('none')
+  })
+
+  it('concurrent calls save the pending product once', async () => {
+    const kv = memory()
+    writePending(pending, kv)
+    const calls: Call[] = []
+    const db = fakeDb({ data: row, error: null }, calls)
+    const r = await Promise.all([savePendingIfAny(db, kv), savePendingIfAny(db, kv)])
+    expect(r).toContain('saved')
+    expect(calls.filter((c) => c.op === 'insert')).toHaveLength(1)
+  })
+
+  it('corrupted pending is ignored and cleared', () => {
+    const kv = memory()
+    kv.setItem(PENDING_KEY, '{oops')
+    expect(readPending(kv)).toBeNull()
+    clearPending(kv)
+    expect(kv.map.size).toBe(0)
+  })
+})

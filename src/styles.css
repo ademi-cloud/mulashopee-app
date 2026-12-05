@@ -257,6 +257,15 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .calc-col h4 { overflow-wrap: anywhere; }
 .calc-month { margin-top: 8px; font-size: .92rem; }
 .calc-verdict { font-size: .95rem; }
+.calc-save { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.calc-save-form { display: grid; gap: 6px; }
+.calc-save-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.calc-save-row input { flex: 1 1 180px; min-width: 0; }
+.calc-save-guest { display: grid; gap: 10px; }
+.calc-save-guest a:not(.btn) { color: var(--blue); font-weight: 600; }
+.calc-nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.calc-notice { margin: 0 0 12px; }
+.calc-notice a { color: inherit; font-weight: 700; }
 .calc-other { padding: 24px 0; }
 .calc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .calc-out { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bg); }
