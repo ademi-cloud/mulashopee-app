@@ -94,4 +94,20 @@ describe('calculate', () => {
     expect(fee(10.13, true)).toBe(0.82)
     expect(fee(2160, true)).toBe(108)
   })
+
+  it('roas 8 costs 12.5% of selling', () => {
+    const without = calculate(base, DEFAULT_SETTINGS)
+    const r = calculate({ ...base, roas: 8 }, DEFAULT_SETTINGS)
+    expect(r.adsCost).toBe(5.61)
+    expect(r.profit).toBeCloseTo(without.profit - 5.61, 2)
+    expect(r.payout).toBe(without.payout)
+  })
+
+  it('roas zero or negative means no ads', () => {
+    for (const roas of [0, -3, NaN, undefined]) {
+      const r = calculate({ ...base, roas }, DEFAULT_SETTINGS)
+      expect(r.adsCost).toBe(0)
+      for (const v of [r.payout, r.profit, r.adsCost]) expect(Number.isFinite(v)).toBe(true)
+    }
+  })
 })

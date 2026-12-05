@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
 import InputPanel from '../components/calc/InputPanel'
 import OtherFees from '../components/calc/OtherFees'
+import CompareTab from '../components/calc/CompareTab'
+import SaveProduct from '../components/calc/SaveProduct'
 import PriceTab from '../components/calc/PriceTab'
 import ProfitTab from '../components/calc/ProfitTab'
-import ScpTab from '../components/calc/ScpTab'
 import { useAuth } from '../lib/auth'
 import { useFeeRates } from '../lib/feeRates'
 import { supabase } from '../lib/supabase'
 import { calculate } from '../../lib/kalkulator/calc'
 import { DEFAULT_RATES, DEFAULT_SETTINGS, defaultRate } from '../../lib/kalkulator/defaults'
 import { suggest } from '../../lib/kalkulator/extras'
+import type { Scenario } from '../../lib/kalkulator/compare'
 import type { CalcInput, Cluster } from '../../lib/kalkulator/types'
+import { listProducts, savePendingIfAny, type SavedCompare, type SavedProduct } from '../lib/savedProducts'
 import { parseSaved, START, STORAGE_KEY, type Saved } from '../lib/calcStorage'
 
 function load(): Saved {
@@ -26,7 +29,7 @@ function load(): Saved {
 const TABS = [
   { hash: '', label: 'Kira untung' },
   { hash: '#harga', label: 'Cari harga jual' },
-  { hash: '#scp', label: 'Banding SCP' },
+  { hash: '#banding', label: 'Banding' },
 ]
 
 const SOURCES: [string, string][] = [
@@ -43,7 +46,27 @@ export default function Calculator() {
   const navigate = useNavigate()
   const fee = useFeeRates(supabase)
   const [state, setState] = useState<Saved>(load)
-  const tab = TABS.some((t) => t.hash === location.hash) ? location.hash : ''
+  const [saved, setSaved] = useState<SavedProduct[] | null>(null)
+  const [notice, setNotice] = useState('')
+  const pendingDone = useRef(false)
+  // Dari halaman Produk saya: Buka (muat produk) atau Banding (jadi Senario B).
+  const nav = location.state as { load?: SavedProduct; compareWith?: SavedProduct } | null
+  const [initialB] = useState<Scenario | undefined>(() => {
+    if (nav?.compareWith) return { label: nav.compareWith.name, input: nav.compareWith.input, cluster: nav.compareWith.cluster }
+    const c = nav?.load?.compare
+    return c ? { label: c.bLabel, input: c.bInput, cluster: c.bCluster } : undefined
+  })
+  const [initialALabel] = useState(() => nav?.load?.compare?.aLabel)
+  const [current, setCurrent] = useState<Omit<SavedCompare, 'ordersB'> | null>(null)
+  useEffect(() => {
+    if (!nav?.load && !nav?.compareWith) return
+    const { load, compareWith } = nav
+    if (load) setState((s) => ({ ...s, input: load.input, cluster: load.cluster, ordersA: load.monthlyOrders ?? NaN, ordersB: load.compare ? load.compare.ordersB ?? NaN : s.ordersB, rateTouched: true }))
+    if (compareWith) setState((s) => ({ ...s, ordersB: compareWith.monthlyOrders ?? NaN }))
+    navigate({ hash: location.hash }, { replace: true, state: null })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const hash = location.hash === '#scp' ? '#banding' : location.hash // pautan lama
+  const tab = TABS.some((t) => t.hash === hash) ? hash : ''
 
   useEffect(() => {
     document.title = 'Kalkulator Caj Shopee — Mula Shopee'
@@ -55,6 +78,29 @@ export default function Calculator() {
       /* storan penuh / disekat: abaikan */
     }
   }, [state])
+
+  // Log masuk: simpan produk sementara (dari sebelum daftar) sekali, kemudian muat senarai produk.
+  const userId = session?.user.id
+  useEffect(() => {
+    if (!userId) {
+      setSaved(null)
+      return
+    }
+    let live = true
+    ;(async () => {
+      if (!pendingDone.current) {
+        pendingDone.current = true
+        const r = await savePendingIfAny(supabase)
+        if (live && r === 'saved') setNotice('Produk disimpan.')
+        if (live && r === 'error') setNotice('Produk belum dapat disimpan. Kami akan cuba lagi bila anda kembali.')
+      }
+      const list = await listProducts(supabase).catch(() => [])
+      if (live) setSaved(list)
+    })()
+    return () => {
+      live = false
+    }
+  }, [userId])
 
   // Kira terus dengan kadar simpanan; tukar kepada kadar database bila tiba.
   const settings = fee?.settings ?? DEFAULT_SETTINGS
@@ -93,7 +139,14 @@ export default function Calculator() {
     <div className="calc-page">
       <header className="landing-nav container">
         <Logo />
-        {session ? <Link to="/ahli" className="btn btn-outline btn-sm">Ruang Ahli</Link> : <Link to="/login" className="btn btn-outline btn-sm">Log masuk</Link>}
+        {session ? (
+          <span className="calc-nav">
+            <Link to="/kalkulator/produk" className="btn btn-outline btn-sm">Produk saya</Link>
+            <Link to="/ahli" className="btn btn-outline btn-sm">Ruang Ahli</Link>
+          </span>
+        ) : (
+          <Link to="/login?next=%2Fkalkulator" className="btn btn-outline btn-sm">Log masuk</Link>
+        )}
       </header>
 
       <section className="container calc-hero">
@@ -101,6 +154,12 @@ export default function Calculator() {
         <h1>Kalkulator Caj Shopee</h1>
         <p className="lead">Kira berapa Shopee potong setiap pesanan, berapa untung bersih anda, dan berapa harga jual yang masih untung.</p>
       </section>
+
+      {notice && (
+        <div className="container">
+          <p className="alert ok calc-notice" role="status">{notice} <Link to="/kalkulator/produk">Produk saya →</Link></p>
+        </div>
+      )}
 
       <main className="container calc-main">
         <InputPanel input={state.input} cluster={state.cluster} onChange={patch} onRateContext={rateContext} />
@@ -114,11 +173,25 @@ export default function Calculator() {
             <p className="muted">Memuatkan kadar…</p>
           ) : tab === '#harga' ? (
             <PriceTab input={state.input} settings={settings} target={state.target} onTarget={(target) => setState((s) => ({ ...s, target }))} onUsePrice={(price) => { patch({ price }); goTab('') }} />
-          ) : tab === '#scp' ? (
-            <ScpTab input={state.input} settings={settings} rates={rates} cluster={state.cluster} onCampaign={(campaign) => patch({ campaign })} />
+          ) : tab === '#banding' ? (
+            <CompareTab
+              a={{ label: 'Produk semasa', input: state.input, cluster: state.cluster }}
+              rates={rates}
+              settings={settings}
+              saved={session ? (saved ?? []) : null}
+              initialB={initialB}
+              initialALabel={initialALabel}
+              onCurrent={setCurrent}
+              ordersA={state.ordersA}
+              ordersB={state.ordersB}
+              onOrders={(p) => setState((s) => ({ ...s, ...p }))}
+              onCampaign={(campaign) => patch({ campaign })}
+            />
           ) : (
-            <ProfitTab r={result} suggestions={tips} onTab={goTab} />
+            <ProfitTab r={result} roas={state.input.roas} suggestions={tips} onTab={goTab} />
           )}
+          <SaveProduct input={state.input} cluster={state.cluster} monthlyOrders={state.ordersA}
+            compare={tab === '#banding' && current ? { ...current, ordersB: Number.isFinite(state.ordersB) ? state.ordersB : null } : null} loggedIn={!!session} onSaved={(p) => setSaved((l) => [p, ...(l ?? [])])} />
         </div>
       </main>
 

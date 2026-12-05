@@ -10,6 +10,15 @@ const base: CalcInput = {
   scp: false, campaign: false, preorder: false, newSeller: false, exempt: false, msme: false,
 }
 
+describe('suggest with ads', () => {
+  it('ads alone causing a loss gives the loss tip', () => {
+    const input = { ...base, cogs: 0, pack: 0, roas: 1.1 }
+    const r = calculate(input, S)
+    expect(r.profit).toBeLessThan(0)
+    expect(suggest(r, input, S).map((x) => x.id)).toContain('loss')
+  })
+})
+
 describe('priceFor', () => {
   it('priceFor reaches the RM target', () => {
     const p = priceFor({ kind: 'rm', value: 10 }, base, S)!
@@ -25,6 +34,13 @@ describe('priceFor', () => {
 
   it('priceFor returns null for impossible margin', () => {
     expect(priceFor({ kind: 'pct', value: 95 }, base, S)).toBeNull()
+  })
+
+  it('priceFor accounts for ads', () => {
+    const plain = priceFor({ kind: 'rm', value: 10 }, base, S)!
+    const withAds = priceFor({ kind: 'rm', value: 10 }, { ...base, roas: 8 }, S)!
+    expect(withAds).toBeGreaterThan(plain)
+    expect(calculate({ ...base, roas: 8, price: withAds }, S).profit).toBeGreaterThanOrEqual(10)
   })
 
   it('priceFor returns a price with 2 decimals', () => {

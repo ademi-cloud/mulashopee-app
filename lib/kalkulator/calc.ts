@@ -11,7 +11,7 @@ export const rm = (x: number) =>
 const pct = (x: number) => `${Math.round(x * 100) / 100}%`
 
 export function sanitise(i: CalcInput): CalcInput {
-  return { ...i, price: n(i.price), qty: Math.max(1, Math.round(n(i.qty))), voucher: n(i.voucher), ship: n(i.ship), cogs: n(i.cogs), pack: n(i.pack), ratePct: n(i.ratePct) }
+  return { ...i, price: n(i.price), qty: Math.max(1, Math.round(n(i.qty))), voucher: n(i.voucher), ship: n(i.ship), cogs: n(i.cogs), pack: n(i.pack), ratePct: n(i.ratePct), roas: n(i.roas ?? 0) }
 }
 
 export function calculate(input: CalcInput, s: FeeSettings): CalcResult {
@@ -55,7 +55,8 @@ export function calculate(input: CalcInput, s: FeeSettings): CalcResult {
   const totalFees = r2(fees.reduce((a, f) => a + f.amount, 0))
   const payout = r2(selling - totalFees)
   const cost = r2(i.cogs * i.qty + i.pack)
-  const profit = r2(payout - cost)
+  const adsCost = i.roas && i.roas > 0 ? r2(selling / i.roas) : 0
+  const profit = r2(payout - cost - adsCost)
   return {
     selling: r2(selling),
     qty: i.qty,
@@ -63,6 +64,7 @@ export function calculate(input: CalcInput, s: FeeSettings): CalcResult {
     totalFees,
     payout,
     cost,
+    adsCost,
     profit,
     feePct: selling > 0 ? (totalFees / selling) * 100 : null,
     marginPct: selling > 0 ? (profit / selling) * 100 : null,

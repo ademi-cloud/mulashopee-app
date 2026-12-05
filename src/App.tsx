@@ -6,6 +6,7 @@ import Lessons from './pages/Lessons'
 import AdminDashboard from './pages/AdminDashboard'
 import GuidePage from './pages/GuidePage'
 import Calculator from './pages/Calculator'
+import SavedProducts from './pages/SavedProducts'
 import MemberLayout from './components/MemberLayout'
 import { RequireAdmin, RequireAuth } from './components/Guards'
 
@@ -15,6 +16,7 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/kalkulator" element={<Calculator />} />
+      <Route path="/kalkulator/produk" element={<RequireAuth><SavedProducts /></RequireAuth>} />
       <Route element={<RequireAuth><MemberLayout /></RequireAuth>}>
         <Route path="/ahli" element={<MemberHome />} />
         <Route path="/ahli/video" element={<Lessons kind="video" />} />

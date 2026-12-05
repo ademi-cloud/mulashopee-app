@@ -38,6 +38,8 @@ export type CalcInput = {
   exempt: boolean
   /** Seller MSME (Marketplace sahaja): diskaun fi SCP. */
   msme?: boolean
+  /** ROAS Shopee Ads (pilihan). 0 / kosong = tiada iklan. */
+  roas?: number
 }
 
 export type FeeLine = {
@@ -54,6 +56,8 @@ export type CalcResult = {
   totalFees: number
   payout: number
   cost: number
+  /** Kos iklan = harga jualan ÷ ROAS (0 jika tiada iklan). */
+  adsCost: number
   profit: number
   feePct: number | null
   marginPct: number | null

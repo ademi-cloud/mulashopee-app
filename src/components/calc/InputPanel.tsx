@@ -58,6 +58,13 @@ export default function InputPanel({ input, cluster, onChange, onRateContext }: 
       </fieldset>
 
       <fieldset>
+        <legend>Iklan</legend>
+        <div className="calc-grid">
+          <Num id="roas" label="ROAS Shopee Ads (pilihan)" value={input.roas ? input.roas : NaN} step="0.1" hint="Dari Seller Centre > Shopee Ads. Cth: ROAS 8 = kos iklan 12.5% jualan" onValue={(roas) => onChange({ roas })} />
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend>Komisen</legend>
         <div className="calc-grid">
           <div>

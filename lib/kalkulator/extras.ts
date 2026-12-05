@@ -59,14 +59,14 @@ const p1 = (x: number) => `${Math.round(x * 10) / 10}%`
 /** 0–3 cadangan selepas kira (peraturan dalam reka bentuk §5.2). */
 export function suggest(r: CalcResult, input: CalcInput, s?: Pick<FeeSettings, 'newSellerDays' | 'newSellerOrders'>): Suggestion[] {
   const out: Suggestion[] = []
-  const hasCost = r.cost > 0
+  const hasCost = r.cost > 0 || r.adsCost > 0
   if (hasCost && r.profit < 0) {
     out.push({ id: 'loss', text: `Pesanan ini rugi ${rm(-r.profit)}. Cari harga jual yang masih memberi untung.`, action: { label: 'Cari harga jual', to: '#harga' } })
   } else if (hasCost && r.marginPct !== null && r.marginPct < 15) {
     out.push({ id: 'low-margin', text: `Margin anda ${p1(r.marginPct)}. Semak harga, kos dan baucar, atau cari harga untuk margin yang lebih sihat.`, action: { label: 'Cari harga jual', to: '#harga' } })
   }
   if (r.feePct !== null && r.feePct > 20) {
-    out.push({ id: 'high-fees', text: `Caj Shopee ${p1(r.feePct)} daripada harga jualan. Bandingkan dengan dan tanpa SCP, dan semak kadar komisen sub-kategori anda.`, action: { label: 'Banding SCP', to: '#scp' } })
+    out.push({ id: 'high-fees', text: `Caj Shopee ${p1(r.feePct)} daripada harga jualan. Bandingkan dengan dan tanpa SCP, dan semak kadar komisen sub-kategori anda.`, action: { label: 'Banding', to: '#banding' } })
   }
   const items = Math.max(0, input.price) * Math.max(1, Math.round(input.qty || 1))
   if (items > 0 && input.voucher > items * 0.1) {
