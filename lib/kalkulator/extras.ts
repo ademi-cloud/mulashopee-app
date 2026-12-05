@@ -59,7 +59,7 @@ const p1 = (x: number) => `${Math.round(x * 10) / 10}%`
 /** 0–3 cadangan selepas kira (peraturan dalam reka bentuk §5.2). */
 export function suggest(r: CalcResult, input: CalcInput, s?: Pick<FeeSettings, 'newSellerDays' | 'newSellerOrders'>): Suggestion[] {
   const out: Suggestion[] = []
-  const hasCost = r.cost > 0
+  const hasCost = r.cost > 0 || r.adsCost > 0
   if (hasCost && r.profit < 0) {
     out.push({ id: 'loss', text: `Pesanan ini rugi ${rm(-r.profit)}. Cari harga jual yang masih memberi untung.`, action: { label: 'Cari harga jual', to: '#harga' } })
   } else if (hasCost && r.marginPct !== null && r.marginPct < 15) {

@@ -61,7 +61,8 @@ export async function deleteProduct(db: Db, id: string): Promise<void> {
 
 /** Laluan selepas log masuk: hanya laluan dalaman (satu "/"), selainnya ke Ruang Ahli. */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/ahli'
+  // Tolak aksara kawalan (tab/baris baru dibuang oleh pelayar: "/\t/evil.com" → "//evil.com").
+  if (!next || /[\u0000-\u001F\u007F]/.test(next) || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/ahli'
   return next
 }
 

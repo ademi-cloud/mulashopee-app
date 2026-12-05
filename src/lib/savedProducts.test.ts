@@ -33,7 +33,7 @@ const row = { id: 'p1', name: 'Baju', input: { price: 50 }, cluster: 'Fashion', 
 
 describe('safeNext', () => {
   it('safeNext rejects external targets', () => {
-    for (const bad of ['//evil.com', 'https://x', 'javascript:alert(1)', '/\\evil.com', '', null, 'kalkulator'])
+    for (const bad of ['/\t/evil.com', '/\n/evil.com', '//evil.com', 'https://x', 'javascript:alert(1)', '/\\evil.com', '', null, 'kalkulator'])
       expect(safeNext(bad)).toBe('/ahli')
     expect(safeNext('/kalkulator')).toBe('/kalkulator')
     expect(safeNext('/kalkulator/produk')).toBe('/kalkulator/produk')

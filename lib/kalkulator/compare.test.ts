@@ -62,6 +62,13 @@ describe('compareScenarios', () => {
     expect(r.needed).toBeNull()
   })
 
+  it('needed is 0 when the known side loses money', () => {
+    const loser: Scenario = { label: 'Rugi', input: inp({ price: 20 }), cluster: 'Fashion' }
+    const r = compareScenarios(loser, mp, 100, null, S)
+    expect(r.monthlyA).toBeLessThan(0)
+    expect(r.needed).toEqual({ who: 'b', orders: 0 })
+  })
+
   it('equal profit is sama', () => {
     expect(compareScenarios(mp, { ...mp, label: 'B' }, null, null, S).winner).toBe('sama')
   })

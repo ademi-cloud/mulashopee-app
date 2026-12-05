@@ -10,6 +10,15 @@ const base: CalcInput = {
   scp: false, campaign: false, preorder: false, newSeller: false, exempt: false, msme: false,
 }
 
+describe('suggest with ads', () => {
+  it('ads alone causing a loss gives the loss tip', () => {
+    const input = { ...base, cogs: 0, pack: 0, roas: 1.1 }
+    const r = calculate(input, S)
+    expect(r.profit).toBeLessThan(0)
+    expect(suggest(r, input, S).map((x) => x.id)).toContain('loss')
+  })
+})
+
 describe('priceFor', () => {
   it('priceFor reaches the RM target', () => {
     const p = priceFor({ kind: 'rm', value: 10 }, base, S)!

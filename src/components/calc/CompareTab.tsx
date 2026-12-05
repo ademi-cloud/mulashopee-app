@@ -124,7 +124,9 @@ export default function CompareTab({ a, rates, settings, saved, initialB, orders
           </div>
           <p className={`alert ${c.winner === 'sama' ? 'info' : 'ok'} mt calc-verdict`}>
             {c.needed ? (
-              c.needed.orders === null ? (
+              c.needed.orders === 0 ? (
+                <>{name(c.needed.who === 'a' ? 'b' : 'a')} rugi sebulan ({rm(c.needed.who === 'a' ? c.monthlyB! : c.monthlyA!)}). {name(c.needed.who)} lebih baik selagi ia untung sepesanan.</>
+              ) : c.needed.orders === null ? (
                 <>{name(c.needed.who)} tidak untung sepesanan — tiada jumlah pesanan yang boleh menyamai {name(c.needed.who === 'a' ? 'b' : 'a')}.</>
               ) : (
                 <>{name(c.needed.who)} perlu sekurang-kurangnya <b>{c.needed.orders.toLocaleString('en-MY')} pesanan</b> sebulan untuk sama untung dengan {name(c.needed.who === 'a' ? 'b' : 'a')} ({rm(c.needed.who === 'a' ? c.monthlyB! : c.monthlyA!)} sebulan).</>
