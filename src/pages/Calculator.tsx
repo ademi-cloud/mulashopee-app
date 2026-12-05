@@ -15,7 +15,7 @@ import { DEFAULT_RATES, DEFAULT_SETTINGS, defaultRate } from '../../lib/kalkulat
 import { suggest } from '../../lib/kalkulator/extras'
 import type { Scenario } from '../../lib/kalkulator/compare'
 import type { CalcInput, Cluster } from '../../lib/kalkulator/types'
-import { listProducts, savePendingIfAny, type SavedCompare, type SavedProduct } from '../lib/savedProducts'
+import { clearPending, listProducts, savePendingIfAny, type SavedCompare, type SavedProduct } from '../lib/savedProducts'
 import { parseSaved, START, STORAGE_KEY, type Saved } from '../lib/calcStorage'
 
 function load(): Saved {
@@ -47,8 +47,8 @@ export default function Calculator() {
   const fee = useFeeRates(supabase)
   const [state, setState] = useState<Saved>(load)
   const [saved, setSaved] = useState<SavedProduct[] | null>(null)
-  const [notice, setNotice] = useState('')
-  const pendingDone = useRef(false)
+  const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
+  const pendingRun = useRef<ReturnType<typeof savePendingIfAny> | null>(null)
   // Dari halaman Produk saya: Buka (muat produk) atau Banding (jadi Senario B).
   const nav = location.state as { load?: SavedProduct; compareWith?: SavedProduct } | null
   const [initialB] = useState<Scenario | undefined>(() => {
@@ -58,6 +58,8 @@ export default function Calculator() {
   })
   const [initialALabel] = useState(() => nav?.load?.compare?.aLabel)
   const [current, setCurrent] = useState<Omit<SavedCompare, 'ordersB'> | null>(null)
+  // Produk yang dibuka dari Produk saya (untuk "Kemas kini").
+  const [opened, setOpened] = useState<{ id: string; name: string } | null>(() => (nav?.load ? { id: nav.load.id, name: nav.load.name } : null))
   useEffect(() => {
     if (!nav?.load && !nav?.compareWith) return
     const { load, compareWith } = nav
@@ -88,12 +90,9 @@ export default function Calculator() {
     }
     let live = true
     ;(async () => {
-      if (!pendingDone.current) {
-        pendingDone.current = true
-        const r = await savePendingIfAny(supabase)
-        if (live && r === 'saved') setNotice('Produk disimpan.')
-        if (live && r === 'error') setNotice('Produk belum dapat disimpan. Kami akan cuba lagi bila anda kembali.')
-      }
+      // Satu cubaan sahaja walaupun kesan ini berjalan dua kali (StrictMode); semua larian menunggu hasil yang sama.
+      pendingRun.current ??= savePendingIfAny(supabase)
+      showPending(await pendingRun.current)
       const list = await listProducts(supabase).catch(() => [])
       if (live) setSaved(list)
     })()
@@ -101,6 +100,18 @@ export default function Calculator() {
       live = false
     }
   }, [userId])
+
+  function showPending(r: Awaited<ReturnType<typeof savePendingIfAny>>) {
+    if (r.status === 'saved') setNotice({ type: 'ok', text: 'Produk disimpan.' })
+    if (r.status === 'error' || r.status === 'held') setNotice({ type: 'error', text: `Produk sebelum daftar belum disimpan: ${r.message ?? 'cuba lagi sebentar.'}` })
+  }
+  async function retryPending() {
+    setNotice(null)
+    const r = await savePendingIfAny(supabase, undefined, { retry: true })
+    showPending(r)
+    if (r.status === 'saved') setSaved(await listProducts(supabase).catch(() => saved))
+  }
+  const loginNext = `/login?next=${encodeURIComponent('/kalkulator' + (location.hash === '#scp' ? '#banding' : location.hash))}`
 
   // Kira terus dengan kadar simpanan; tukar kepada kadar database bila tiba.
   const settings = fee?.settings ?? DEFAULT_SETTINGS
@@ -145,7 +156,7 @@ export default function Calculator() {
             <Link to="/ahli" className="btn btn-outline btn-sm">Ruang Ahli</Link>
           </span>
         ) : (
-          <Link to="/login?next=%2Fkalkulator" className="btn btn-outline btn-sm">Log masuk</Link>
+          <Link to={loginNext} className="btn btn-outline btn-sm">Log masuk</Link>
         )}
       </header>
 
@@ -157,7 +168,17 @@ export default function Calculator() {
 
       {notice && (
         <div className="container">
-          <p className="alert ok calc-notice" role="status">{notice} <Link to="/kalkulator/produk">Produk saya →</Link></p>
+          <div className={`alert ${notice.type} calc-notice`} role="status">
+            {notice.text}{' '}
+            {notice.type === 'ok' ? (
+              <Link to="/kalkulator/produk">Produk saya →</Link>
+            ) : (
+              <span className="calc-notice-actions">
+                <button type="button" className="btn-link" onClick={retryPending}>Cuba lagi</button>
+                <button type="button" className="btn-link" onClick={() => { clearPending(); setNotice(null) }}>Buang</button>
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -178,7 +199,9 @@ export default function Calculator() {
               a={{ label: 'Produk semasa', input: state.input, cluster: state.cluster }}
               rates={rates}
               settings={settings}
-              saved={session ? (saved ?? []) : null}
+              saved={session ? saved : null}
+              savedLoading={!!session && saved === null}
+              loginTo={loginNext}
               initialB={initialB}
               initialALabel={initialALabel}
               onCurrent={setCurrent}
@@ -190,7 +213,9 @@ export default function Calculator() {
           ) : (
             <ProfitTab r={result} roas={state.input.roas} suggestions={tips} onTab={goTab} />
           )}
-          <SaveProduct input={state.input} cluster={state.cluster} monthlyOrders={state.ordersA}
+          <SaveProduct input={state.input} cluster={state.cluster} monthlyOrders={state.ordersA} opened={session ? opened : null} loginNext={loginNext}
+            onUpdated={(p) => setSaved((l) => l && l.map((x) => (x.id === p.id ? { ...x, ...p } : x)))}
+            onOpened={setOpened}
             compare={tab === '#banding' && current ? { ...current, ordersB: Number.isFinite(state.ordersB) ? state.ordersB : null } : null} loggedIn={!!session} onSaved={(p) => setSaved((l) => [p, ...(l ?? [])])} />
         </div>
       </main>

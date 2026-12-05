@@ -5,15 +5,8 @@ import { useFeeRates } from '../lib/feeRates'
 import { deleteProduct, listProducts, sortProducts, updateProduct, type SavedProduct } from '../lib/savedProducts'
 import { supabase } from '../lib/supabase'
 import { rm } from '../../lib/kalkulator/calc'
+import { compareScenarios, verdictText } from '../../lib/kalkulator/compare'
 import { DEFAULT_SETTINGS } from '../../lib/kalkulator/defaults'
-
-function verdict(aLabel: string, bLabel: string, pa: number, pb: number, ma: number | null, mb: number | null) {
-  const both = ma !== null && mb !== null
-  const [va, vb] = both ? [ma, mb] : [pa, pb]
-  if (va === vb) return `Sama untung ${both ? 'sebulan' : 'sepesanan'}.`
-  const win = va > vb ? aLabel : bLabel
-  return `${win} untung lebih ${rm(Math.abs(va - vb))} ${both ? 'sebulan' : 'sepesanan'}.`
-}
 
 export default function SavedProducts() {
   const navigate = useNavigate()
@@ -124,7 +117,7 @@ export default function SavedProducts() {
                         </div>
                       ))}
                     </div>
-                    <p className="prod-verdict">{verdict(p.compare.aLabel, p.compare.bLabel, r.profit, b.result.profit, monthly, b.monthly)}</p>
+                    <p className="prod-verdict">{verdictText(compareScenarios({ label: p.compare.aLabel, input: p.input, cluster: p.cluster }, { label: p.compare.bLabel, input: p.compare.bInput, cluster: p.compare.bCluster }, p.monthlyOrders, p.compare.ordersB, settings), p.compare.aLabel, p.compare.bLabel)}</p>
                   </>
                 ) : (
                 <div className="prod-nums">
