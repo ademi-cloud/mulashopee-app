@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase'
 import { calculate } from '../../lib/kalkulator/calc'
 import { DEFAULT_RATES, DEFAULT_SETTINGS, defaultRate } from '../../lib/kalkulator/defaults'
 import { suggest } from '../../lib/kalkulator/extras'
+import type { Scenario } from '../../lib/kalkulator/compare'
 import type { CalcInput, Cluster } from '../../lib/kalkulator/types'
 import { listProducts, savePendingIfAny, type SavedProduct } from '../lib/savedProducts'
 import { parseSaved, START, STORAGE_KEY, type Saved } from '../lib/calcStorage'
@@ -48,6 +49,17 @@ export default function Calculator() {
   const [saved, setSaved] = useState<SavedProduct[] | null>(null)
   const [notice, setNotice] = useState('')
   const pendingDone = useRef(false)
+  // Dari halaman Produk saya: Buka (muat produk) atau Banding (jadi Senario B).
+  const nav = location.state as { load?: SavedProduct; compareWith?: SavedProduct } | null
+  const [initialB] = useState<Scenario | undefined>(() =>
+    nav?.compareWith ? { label: nav.compareWith.name, input: nav.compareWith.input, cluster: nav.compareWith.cluster } : undefined)
+  useEffect(() => {
+    if (!nav?.load && !nav?.compareWith) return
+    const { load, compareWith } = nav
+    if (load) setState((s) => ({ ...s, input: load.input, cluster: load.cluster, ordersA: load.monthlyOrders ?? NaN, rateTouched: true }))
+    if (compareWith) setState((s) => ({ ...s, ordersB: compareWith.monthlyOrders ?? NaN }))
+    navigate({ hash: location.hash }, { replace: true, state: null })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const hash = location.hash === '#scp' ? '#banding' : location.hash // pautan lama
   const tab = TABS.some((t) => t.hash === hash) ? hash : ''
 
@@ -162,6 +174,7 @@ export default function Calculator() {
               rates={rates}
               settings={settings}
               saved={session ? (saved ?? []) : null}
+              initialB={initialB}
               ordersA={state.ordersA}
               ordersB={state.ordersB}
               onOrders={(p) => setState((s) => ({ ...s, ...p }))}

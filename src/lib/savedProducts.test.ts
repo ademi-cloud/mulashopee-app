@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { clearPending, listProducts, readPending, safeNext, savePendingIfAny, saveProduct, writePending, PENDING_KEY, type Db, type KV } from './savedProducts'
+import { DEFAULT_SETTINGS } from '../../lib/kalkulator/defaults'
+import { clearPending, listProducts, sortProducts, type SavedProduct, readPending, safeNext, savePendingIfAny, saveProduct, writePending, PENDING_KEY, type Db, type KV } from './savedProducts'
 import { START } from './calcStorage'
 
 const memory = (): KV & { map: Map<string, string> } => {
@@ -97,5 +98,28 @@ describe('pending product', () => {
     expect(readPending(kv)).toBeNull()
     clearPending(kv)
     expect(kv.map.size).toBe(0)
+  })
+})
+
+describe('sortProducts', () => {
+  const mk = (id: string, name: string, price: number, monthlyOrders: number | null): SavedProduct =>
+    ({ id, name, input: { ...START.input, price, voucher: 0 }, cluster: 'Fashion', monthlyOrders, updatedAt: '' })
+
+  it('sortProducts puts monthly profit first and blanks last', () => {
+    const list = [mk('1', 'Zip', 60, null), mk('2', 'Baju', 50, 10), mk('3', 'Abaya', 80, null), mk('4', 'Tudung', 50, 100), mk('5', 'Kosong', 50, 0)]
+    const r = sortProducts(list, DEFAULT_SETTINGS)
+    expect(r.map((x) => x.product.id)).toEqual(['4', '2', '3', '5', '1'])
+    expect(r[0].monthly).toBeCloseTo(r[0].result.profit * 100, 2)
+    expect(r[3].monthly).toBeNull()
+  })
+
+  it('old saved input opens with defaults', async () => {
+    const old = { sellerType: 'mp', price: 30, qty: 1, voucher: 0, ship: 0, cogs: 10, pack: 0, ratePct: 15.5, scp: false, preorder: false, newSeller: false, exempt: false }
+    const [p] = await listProducts(fakeDb({ data: [{ ...row, input: old }], error: null }))
+    expect(p.input.roas).toBe(0)
+    expect(p.input.msme).toBe(false)
+    expect(p.input.campaign).toBe(false)
+    const [s] = sortProducts([p], DEFAULT_SETTINGS)
+    expect(Number.isFinite(s.result.profit)).toBe(true)
   })
 })

@@ -265,6 +265,20 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .calc-save-guest a:not(.btn) { color: var(--blue); font-weight: 600; }
 .calc-nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .calc-notice { margin: 0 0 12px; }
+.prod-main { padding-top: 8px; padding-bottom: 48px; max-width: 860px; }
+.prod-main h1 { margin: 8px 0 4px; }
+.prod-empty { display: grid; gap: 10px; justify-items: start; }
+.prod-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }
+.prod-item { display: grid; gap: 12px; }
+.prod-head { display: grid; gap: 2px; }
+.prod-head b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.prod-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.prod-nums > div { display: grid; gap: 4px; }
+.prod-nums b { font-size: 1.1rem; }
+.prod-nums input { width: 100%; }
+.prod-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.prod-del { color: #b42318; margin-left: auto; }
+@media (max-width: 560px) { .prod-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .calc-notice a { color: inherit; font-weight: 700; }
 .calc-other { padding: 24px 0; }
 .calc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

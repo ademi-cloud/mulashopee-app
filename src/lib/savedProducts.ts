@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { CalcInput, Cluster } from '../../lib/kalkulator/types'
+import { calculate, r2 } from '../../lib/kalkulator/calc'
+import type { CalcInput, CalcResult, Cluster, FeeSettings } from '../../lib/kalkulator/types'
 import { parseSaved } from './calcStorage'
 
 export type SavedProduct = { id: string; name: string; input: CalcInput; cluster: Cluster; monthlyOrders: number | null; updatedAt: string }
@@ -118,4 +119,22 @@ export function savePendingIfAny(db: Db, kv: KV | null = store()): Promise<'save
       inflight = null
     })
   return inflight
+}
+
+export type ProductRow = { product: SavedProduct; result: CalcResult; monthly: number | null }
+
+/** Susun ikut untung sebulan (menurun); produk tanpa pesanan sebulan di bawah, ikut nama. */
+export function sortProducts(list: SavedProduct[], s: FeeSettings): ProductRow[] {
+  return list
+    .map((product) => {
+      const result = calculate(product.input, s)
+      const monthly = product.monthlyOrders ? r2(result.profit * product.monthlyOrders) : null
+      return { product, result, monthly }
+    })
+    .sort((a, b) => {
+      if (a.monthly !== null && b.monthly !== null) return b.monthly - a.monthly
+      if (a.monthly !== null) return -1
+      if (b.monthly !== null) return 1
+      return a.product.name.localeCompare(b.product.name, 'ms')
+    })
 }
