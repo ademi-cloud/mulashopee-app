@@ -64,15 +64,17 @@ export async function saveProduct(db: Db, p: NewProduct): Promise<SavedProduct> 
   return mapRow(data as unknown as Row)
 }
 
-export async function updateProduct(db: Db, id: string, patch: Partial<NewProduct>): Promise<void> {
+export async function updateProduct(db: Db, id: string, patch: Partial<NewProduct>): Promise<boolean> {
   const row: Record<string, unknown> = {}
   if (patch.name !== undefined) row.name = patch.name.trim().slice(0, 80)
   if (patch.input !== undefined) row.input = patch.input
   if (patch.cluster !== undefined) row.cluster = patch.cluster
   if ('monthlyOrders' in patch) row.monthly_orders = orders(patch.monthlyOrders)
   if (patch.compare !== undefined) row.compare = patch.compare ? { ...patch.compare, ordersB: orders(patch.compare.ordersB) } : null
-  const { error } = await db.from(TABLE).update(row).eq('id', id)
+  const { data, error } = await db.from(TABLE).update(row).eq('id', id).select('id')
   if (error) fail(error)
+  // RLS: produk yang sudah dipadam (atau bukan milik pengguna) → tiada baris dikemas kini.
+  return Array.isArray(data) && data.length > 0
 }
 
 export async function deleteProduct(db: Db, id: string): Promise<void> {
@@ -95,20 +97,25 @@ const store = (): KV | null => {
   }
 }
 
-export function readPending(kv: KV | null = store()): NewProduct | null {
+/** Produk sementara. `failed` = cubaan simpan automatik gagal (tidak dicuba semula sendiri). */
+export type PendingProduct = NewProduct & { failed?: string }
+
+export function readPending(kv: KV | null = store()): PendingProduct | null {
   try {
     const raw = kv?.getItem(PENDING_KEY)
     if (!raw) return null
-    const p = JSON.parse(raw) as Partial<NewProduct>
+    const p = JSON.parse(raw) as Partial<PendingProduct>
     if (!p || typeof p.name !== 'string' || !p.name.trim()) return null
     const { input, cluster } = parseSaved(JSON.stringify({ input: p.input ?? {}, cluster: p.cluster }))
-    return { name: p.name, input, cluster, monthlyOrders: orders(p.monthlyOrders), compare: mapCompare(p.compare) }
+    const out: PendingProduct = { name: p.name, input, cluster, monthlyOrders: orders(p.monthlyOrders), compare: mapCompare(p.compare) }
+    if (typeof p.failed === 'string' && p.failed) out.failed = p.failed
+    return out
   } catch {
     return null
   }
 }
 
-export function writePending(p: NewProduct, kv: KV | null = store()) {
+export function writePending(p: PendingProduct, kv: KV | null = store()) {
   try {
     kv?.setItem(PENDING_KEY, JSON.stringify(p))
   } catch {
@@ -124,19 +131,29 @@ export function clearPending(kv: KV | null = store()) {
   }
 }
 
-let inflight: Promise<'saved' | 'none' | 'error'> | null = null
+export type PendingResult = { status: 'saved' | 'none' | 'error' | 'held'; message?: string }
 
-/** Selepas log masuk: simpan produk sementara (jika ada). Dibuang dari pelayar hanya bila berjaya. */
-export function savePendingIfAny(db: Db, kv: KV | null = store()): Promise<'saved' | 'none' | 'error'> {
+let inflight: Promise<PendingResult> | null = null
+
+/**
+ * Selepas log masuk: simpan produk sementara (jika ada). Dibuang dari pelayar hanya bila berjaya.
+ * Jika gagal, sebab disimpan dan tidak dicuba semula secara automatik ('held') sehingga pengguna tekan Cuba lagi (`retry`).
+ */
+export function savePendingIfAny(db: Db, kv: KV | null = store(), opts: { retry?: boolean } = {}): Promise<PendingResult> {
   if (inflight) return inflight
   const p = readPending(kv)
-  if (!p) return Promise.resolve('none')
-  inflight = saveProduct(db, p)
-    .then(() => {
+  if (!p) return Promise.resolve({ status: 'none' })
+  if (p.failed && !opts.retry) return Promise.resolve({ status: 'held', message: p.failed })
+  const { failed: _, ...product } = p
+  inflight = saveProduct(db, product)
+    .then((): PendingResult => {
       clearPending(kv)
-      return 'saved' as const
+      return { status: 'saved' }
     })
-    .catch(() => 'error' as const)
+    .catch((e: Error): PendingResult => {
+      writePending({ ...product, failed: e.message }, kv)
+      return { status: 'error', message: e.message }
+    })
     .finally(() => {
       inflight = null
     })

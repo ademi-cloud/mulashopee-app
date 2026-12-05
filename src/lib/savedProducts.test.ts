@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../lib/kalkulator/defaults'
-import { clearPending, listProducts, sortProducts, type SavedProduct, readPending, safeNext, savePendingIfAny, saveProduct, writePending, PENDING_KEY, type Db, type KV } from './savedProducts'
+import { clearPending, listProducts, sortProducts, type SavedProduct, readPending, safeNext, savePendingIfAny, saveProduct, updateProduct, writePending, PENDING_KEY, type Db, type KV } from './savedProducts'
 import { START } from './calcStorage'
 
 const memory = (): KV & { map: Map<string, string> } => {
@@ -73,13 +73,13 @@ describe('pending product', () => {
     const kv = memory()
     writePending(pending, kv)
     expect(readPending(kv)?.name).toBe('Baju')
-    expect(await savePendingIfAny(fakeDb({ data: null, error: { message: 'network' } }), kv)).toBe('error')
+    expect((await savePendingIfAny(fakeDb({ data: null, error: { message: 'network' } }), kv)).status).toBe('error')
     expect(readPending(kv)).not.toBeNull()
     const calls: Call[] = []
-    expect(await savePendingIfAny(fakeDb({ data: row, error: null }, calls), kv)).toBe('saved')
+    expect((await savePendingIfAny(fakeDb({ data: row, error: null }, calls), kv, { retry: true })).status).toBe('saved')
     expect(readPending(kv)).toBeNull()
     expect(calls.filter((c) => c.op === 'insert')).toHaveLength(1)
-    expect(await savePendingIfAny(fakeDb({ data: row, error: null }), kv)).toBe('none')
+    expect((await savePendingIfAny(fakeDb({ data: row, error: null }), kv)).status).toBe('none')
   })
 
   it('concurrent calls save the pending product once', async () => {
@@ -88,7 +88,7 @@ describe('pending product', () => {
     const calls: Call[] = []
     const db = fakeDb({ data: row, error: null }, calls)
     const r = await Promise.all([savePendingIfAny(db, kv), savePendingIfAny(db, kv)])
-    expect(r).toContain('saved')
+    expect(r.map((x) => x.status)).toContain('saved')
     expect(calls.filter((c) => c.op === 'insert')).toHaveLength(1)
   })
 
@@ -177,5 +177,37 @@ describe('saved comparisons', () => {
     const r = sortProducts([mk('plain', 100), mk('cmp', 10, { ...B, bInput: { ...START.input, price: 50, voucher: 0 }, ordersB: 1000 })], DEFAULT_SETTINGS)
     expect(r[0].product.id).toBe('cmp')
     expect(r[0].b?.monthly).toBeCloseTo(r[0].b!.result.profit * 1000, 2)
+  })
+})
+
+describe('pending failure', () => {
+  const pending = { name: 'Baju', input: START.input, cluster: 'Fashion' as const, monthlyOrders: null }
+
+  it('failure gives the real reason and is not retried automatically', async () => {
+    const kv = memory()
+    writePending(pending, kv)
+    const r = await savePendingIfAny(fakeDb({ data: null, error: { message: 'Had 100 produk' } }), kv)
+    expect(r).toEqual({ status: 'error', message: 'Had 100 produk tercapai. Padam produk lama dahulu.' })
+    const calls: Call[] = []
+    const again = await savePendingIfAny(fakeDb({ data: row, error: null }, calls), kv)
+    expect(again.status).toBe('held')
+    expect(again.message).toMatch(/100 produk/)
+    expect(calls).toHaveLength(0)
+    expect(readPending(kv)?.name).toBe('Baju')
+  })
+})
+
+describe('updateProduct', () => {
+  it('updateProduct reports whether the product still exists', async () => {
+    const calls: Call[] = []
+    expect(await updateProduct(fakeDb({ data: [{ id: 'p1' }], error: null }, calls), 'p1', { input: START.input, cluster: 'Fashion', monthlyOrders: 5 })).toBe(true)
+    expect(calls[0]).toMatchObject({ op: 'update', arg: { input: START.input, cluster: 'Fashion', monthly_orders: 5 } })
+    expect(await updateProduct(fakeDb({ data: [], error: null }), 'gone', { monthlyOrders: 5 })).toBe(false)
+  })
+
+  it('compare is left alone unless given', async () => {
+    const calls: Call[] = []
+    await updateProduct(fakeDb({ data: [{ id: 'p1' }], error: null }, calls), 'p1', { monthlyOrders: 5 })
+    expect(calls[0].arg).not.toHaveProperty('compare')
   })
 })

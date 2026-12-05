@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { rm } from '../../../lib/kalkulator/calc'
-import { compareScenarios, toggleScp, toMall, withPrice, type Scenario } from '../../../lib/kalkulator/compare'
+import { compareScenarios, verdictText, toggleScp, type CompareResult, toMall, withPrice, type Scenario } from '../../../lib/kalkulator/compare'
 import { defaultRate } from '../../../lib/kalkulator/defaults'
 import type { CalcResult, CommissionRate, FeeSettings } from '../../../lib/kalkulator/types'
 import type { SavedCompare, SavedProduct } from '../../lib/savedProducts'
@@ -12,8 +12,11 @@ type Props = {
   a: Scenario
   rates: CommissionRate[]
   settings: FeeSettings
-  /** null = belum log masuk */
+  /** null = belum log masuk (atau sedang dimuat jika savedLoading) */
   saved: SavedProduct[] | null
+  savedLoading?: boolean
+  /** Pautan log masuk yang kembali ke tab ini. */
+  loginTo?: string
   /** Senario B dari halaman Produk saya (butang Banding). */
   initialB?: Scenario
   /** Label A untuk banding yang dibuka semula. */
@@ -33,6 +36,12 @@ const MODES: { id: CompareMode; label: string }[] = [
   { id: 'saved', label: 'Produk tersimpan' },
 ]
 
+const verdictClass = (c: CompareResult) => {
+  const best = Math.max(c.monthlyA ?? c.a.profit, c.monthlyB ?? c.b.profit)
+  return c.a.profit < 0 && c.b.profit < 0 ? 'error' : best <= 0 ? 'error' : c.winner === 'sama' ? 'info' : 'ok'
+}
+/** Pesanan sebulan: nombor bulat 0–1,000,000; negatif/kosong = kosong. */
+const normOrders = (v: number) => (Number.isFinite(v) && v > 0 ? Math.min(1000000, Math.round(v)) : NaN)
 const num = (v: string) => (v === '' ? NaN : Number(v))
 const show = (v: number) => (Number.isFinite(v) ? v : '')
 
@@ -49,13 +58,13 @@ function Col({ title, r, orders, monthly, onOrders, id }: { title: string; r: Ca
         {r.adsCost > 0 && <li><span>Kos iklan</span><span>−{rm(r.adsCost)}</span></li>}
       </ul>
       <label htmlFor={id} className="calc-lbl mt">Pesanan sebulan (pilihan)</label>
-      <input id={id} type="number" min="0" step="1" inputMode="numeric" value={show(orders)} onChange={(e) => onOrders(num(e.target.value))} />
+      <input id={id} type="number" min="0" step="1" inputMode="numeric" value={show(orders)} onChange={(e) => onOrders(num(e.target.value))} onBlur={() => onOrders(normOrders(orders))} />
       {monthly !== null && <div className="calc-month">Sebulan: <b className={monthly < 0 ? 'calc-neg' : 'calc-pos'}>{rm(monthly)}</b></div>}
     </div>
   )
 }
 
-export default function CompareTab({ a, rates, settings, saved, initialB, initialALabel, onCurrent, ordersA, ordersB, onOrders, onCampaign }: Props) {
+export default function CompareTab({ a, rates, settings, saved, savedLoading, loginTo = '/login?next=%2Fkalkulator%23banding', initialB, initialALabel, onCurrent, ordersA, ordersB, onOrders, onCampaign }: Props) {
   const [mode, setMode] = useState<CompareMode>(initialB ? 'saved' : 'scp')
   const [price, setPrice] = useState<number>(() => Math.round(a.input.price * 0.9 * 100) / 100)
   const [savedId, setSavedId] = useState<string>('')
@@ -114,13 +123,13 @@ export default function CompareTab({ a, rates, settings, saved, initialB, initia
         </div>
       )}
       {mode === 'saved' && (
-        saved === null && !initialB ? (
-          <p className="calc-inline"><Link to="/login?next=%2Fkalkulator">Log masuk untuk guna produk tersimpan</Link></p>
+        saved === null && !savedLoading && !initialB ? (
+          <p className="calc-inline"><Link to={loginTo}>Log masuk untuk guna produk tersimpan</Link></p>
         ) : (
           <div className="calc-inline-field">
             <label htmlFor="cmp-saved">Produk B</label>
             <select id="cmp-saved" value={savedId} onChange={(e) => setSavedId(e.target.value)}>
-              <option value="">{initialB ? initialB.label : saved && saved.length ? 'Pilih produk…' : 'Belum ada produk tersimpan'}</option>
+              <option value="">{initialB ? initialB.label : savedLoading ? 'Memuatkan…' : saved && saved.length ? 'Pilih produk…' : 'Belum ada produk tersimpan'}</option>
               {(saved ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
@@ -133,23 +142,7 @@ export default function CompareTab({ a, rates, settings, saved, initialB, initia
             <Col id="orders-a" title={`A: ${left.label}`} r={c.a} orders={ordersA} monthly={c.monthlyA} onOrders={(v) => onOrders({ ordersA: v })} />
             <Col id="orders-b" title={`B: ${right.label}`} r={c.b} orders={ordersB} monthly={c.monthlyB} onOrders={(v) => onOrders({ ordersB: v })} />
           </div>
-          <p className={`alert ${c.winner === 'sama' ? 'info' : 'ok'} mt calc-verdict`}>
-            {c.needed ? (
-              c.needed.orders === 0 ? (
-                <>{name(c.needed.who === 'a' ? 'b' : 'a')} rugi sebulan ({rm(c.needed.who === 'a' ? c.monthlyB! : c.monthlyA!)}). {name(c.needed.who)} lebih baik selagi ia untung sepesanan.</>
-              ) : c.needed.orders === null ? (
-                <>{name(c.needed.who)} tidak untung sepesanan — tiada jumlah pesanan yang boleh menyamai {name(c.needed.who === 'a' ? 'b' : 'a')}.</>
-              ) : (
-                <>{name(c.needed.who)} perlu sekurang-kurangnya <b>{c.needed.orders.toLocaleString('en-MY')} pesanan</b> sebulan untuk sama untung dengan {name(c.needed.who === 'a' ? 'b' : 'a')} ({rm(c.needed.who === 'a' ? c.monthlyB! : c.monthlyA!)} sebulan).</>
-              )
-            ) : c.winner === 'sama' ? (
-              <>Kedua-dua pilihan sama untung{c.diffMonthly !== null ? ' sebulan' : ' sepesanan'}.</>
-            ) : c.diffMonthly !== null ? (
-              <><b>{name(c.winner)}</b> untung lebih <b>{rm(c.diffMonthly)}</b> sebulan.</>
-            ) : (
-              <><b>{name(c.winner)}</b> untung lebih <b>{rm(c.diffPerOrder)}</b> sepesanan. Isi pesanan sebulan untuk banding jumlah untung.</>
-            )}
-          </p>
+          <p className={`alert ${verdictClass(c)} mt calc-verdict`}>{verdictText(c, left.label, right.label)}</p>
           <p className="muted calc-note">
             Anggaran; jualan sebenar bergantung pada banyak faktor.
             {mode === 'scp' && ' SCP boleh menarik lebih ramai pembeli melalui baucar cashback — pertimbangkan sama ada jualan tambahan menampung beza caj.'}
