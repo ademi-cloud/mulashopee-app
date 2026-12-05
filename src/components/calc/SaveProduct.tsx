@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { rm } from '../../../lib/kalkulator/calc'
 import type { CalcInput, Cluster } from '../../../lib/kalkulator/types'
 import { supabase } from '../../lib/supabase'
-import { saveProduct, writePending, type SavedProduct } from '../../lib/savedProducts'
+import { saveProduct, writePending, type SavedCompare, type SavedProduct } from '../../lib/savedProducts'
 
-type Props = { input: CalcInput; cluster: Cluster; monthlyOrders: number; loggedIn: boolean; onSaved: (p: SavedProduct) => void }
+type Props = { input: CalcInput; cluster: Cluster; monthlyOrders: number; compare?: SavedCompare | null; loggedIn: boolean; onSaved: (p: SavedProduct) => void }
 
 const NEXT = encodeURIComponent('/kalkulator')
 
-export default function SaveProduct({ input, cluster, monthlyOrders, loggedIn, onSaved }: Props) {
+export default function SaveProduct({ input, cluster, monthlyOrders, compare, loggedIn, onSaved }: Props) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -17,7 +17,7 @@ export default function SaveProduct({ input, cluster, monthlyOrders, loggedIn, o
   const [error, setError] = useState('')
 
   function start() {
-    setName(Number.isFinite(input.price) ? `Produk ${rm(input.price)}` : 'Produk saya')
+    setName(compare ? `${compare.aLabel} vs ${compare.bLabel}`.slice(0, 80) : Number.isFinite(input.price) ? `Produk ${rm(input.price)}` : 'Produk saya')
     setStatus('idle')
     setOpen(true)
   }
@@ -25,7 +25,7 @@ export default function SaveProduct({ input, cluster, monthlyOrders, loggedIn, o
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy || !name.trim()) return
-    const p = { name: name.trim(), input, cluster, monthlyOrders: Number.isFinite(monthlyOrders) ? monthlyOrders : null }
+    const p = { name: name.trim(), input, cluster, monthlyOrders: Number.isFinite(monthlyOrders) ? monthlyOrders : null, compare: compare ?? null }
     if (!loggedIn) {
       writePending(p)
       setOpen(false)
@@ -49,7 +49,8 @@ export default function SaveProduct({ input, cluster, monthlyOrders, loggedIn, o
     <div className="calc-save">
       {open ? (
         <form onSubmit={submit} className="calc-save-form">
-          <label htmlFor="save-name">Nama produk</label>
+          <label htmlFor="save-name">{compare ? 'Nama banding' : 'Nama produk'}</label>
+          {compare && <small className="muted">A ({compare.aLabel}) dan B ({compare.bLabel}) serta pesanan sebulan akan disimpan bersama.</small>}
           <div className="calc-save-row">
             <input id="save-name" value={name} maxLength={80} required autoFocus onChange={(e) => setName(e.target.value)} />
             <button className="btn btn-primary btn-sm" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</button>
@@ -57,7 +58,7 @@ export default function SaveProduct({ input, cluster, monthlyOrders, loggedIn, o
           </div>
         </form>
       ) : (
-        <button type="button" className="btn btn-outline btn-sm" onClick={start}>💾 Simpan produk</button>
+        <button type="button" className="btn btn-outline btn-sm" onClick={start}>{compare ? '💾 Simpan banding ini' : '💾 Simpan produk'}</button>
       )}
       {status === 'saved' && (
         <p className="alert ok mt">Disimpan. <Link to="/kalkulator/produk">Lihat Produk saya →</Link></p>

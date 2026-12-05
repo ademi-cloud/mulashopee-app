@@ -123,3 +123,59 @@ describe('sortProducts', () => {
     expect(Number.isFinite(s.result.profit)).toBe(true)
   })
 })
+
+describe('saved comparisons', () => {
+  const B = { aLabel: 'Marketplace', bLabel: 'Shopee Mall', bInput: { ...START.input, sellerType: 'mall' as const, ratePct: 18 }, bCluster: 'Fashion' as const, ordersB: 220 }
+
+  it('saveProduct stores the comparison', async () => {
+    const calls: Call[] = []
+    await saveProduct(fakeDb({ data: { ...row, compare: B }, error: null }, calls), { name: 'Banding Mall', input: START.input, cluster: 'Fashion', monthlyOrders: 200, compare: B })
+    expect((calls[0].arg as { compare: unknown }).compare).toEqual(B)
+  })
+
+  it('plain product does not send a compare field', async () => {
+    const calls: Call[] = []
+    await saveProduct(fakeDb({ data: row, error: null }, calls), { name: 'x', input: START.input, cluster: 'Fashion', monthlyOrders: null })
+    expect(calls[0].arg).not.toHaveProperty('compare')
+  })
+
+  it('listProducts maps a saved comparison and fills old fields', async () => {
+    const [p] = await listProducts(fakeDb({ data: [{ ...row, compare: { ...B, bInput: { price: 60 }, bCluster: 'Bogus', ordersB: -1 } }], error: null }))
+    expect(p.compare?.bLabel).toBe('Shopee Mall')
+    expect(p.compare?.bInput.price).toBe(60)
+    expect(p.compare?.bInput.roas).toBe(0)
+    expect(p.compare?.bCluster).toBe(START.cluster)
+    expect(p.compare?.ordersB).toBeNull()
+  })
+
+  it('broken compare value is ignored', async () => {
+    const [p] = await listProducts(fakeDb({ data: [{ ...row, compare: 'oops' }], error: null }))
+    expect(p.compare).toBeNull()
+  })
+
+  it('listProducts still works before migration 0007 (no compare column)', async () => {
+    let n = 0
+    const db = {
+      from: () => ({
+        select: (cols: string) => {
+          n++
+          const res = cols.includes('compare') ? { data: null, error: { message: 'column saved_products.compare does not exist' } } : { data: [row], error: null }
+          const c: Record<string, unknown> = { order: () => c, then: (a: (v: unknown) => unknown) => Promise.resolve(res).then(a) }
+          return c
+        },
+      }),
+    } as unknown as Db
+    const list = await listProducts(db)
+    expect(list).toHaveLength(1)
+    expect(list[0].compare).toBeNull()
+    expect(n).toBe(2)
+  })
+
+  it('sortProducts uses the better monthly profit of a comparison', () => {
+    const mk = (id: string, monthlyOrders: number | null, compare: SavedProduct['compare'] = null): SavedProduct =>
+      ({ id, name: id, input: { ...START.input, price: 50, voucher: 0 }, cluster: 'Fashion', monthlyOrders, updatedAt: '', compare })
+    const r = sortProducts([mk('plain', 100), mk('cmp', 10, { ...B, bInput: { ...START.input, price: 50, voucher: 0 }, ordersB: 1000 })], DEFAULT_SETTINGS)
+    expect(r[0].product.id).toBe('cmp')
+    expect(r[0].b?.monthly).toBeCloseTo(r[0].b!.result.profit * 1000, 2)
+  })
+})

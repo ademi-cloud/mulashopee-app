@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { rm } from '../../../lib/kalkulator/calc'
 import { compareScenarios, toggleScp, toMall, withPrice, type Scenario } from '../../../lib/kalkulator/compare'
 import { defaultRate } from '../../../lib/kalkulator/defaults'
 import type { CalcResult, CommissionRate, FeeSettings } from '../../../lib/kalkulator/types'
-import type { SavedProduct } from '../../lib/savedProducts'
+import type { SavedCompare, SavedProduct } from '../../lib/savedProducts'
 
 export type CompareMode = 'scp' | 'mall' | 'price' | 'saved'
 
@@ -16,6 +16,10 @@ type Props = {
   saved: SavedProduct[] | null
   /** Senario B dari halaman Produk saya (butang Banding). */
   initialB?: Scenario
+  /** Label A untuk banding yang dibuka semula. */
+  initialALabel?: string
+  /** Laporkan banding semasa (untuk butang Simpan banding). */
+  onCurrent?: (c: Omit<SavedCompare, 'ordersB'> | null) => void
   ordersA: number
   ordersB: number
   onOrders: (p: { ordersA?: number; ordersB?: number }) => void
@@ -51,7 +55,7 @@ function Col({ title, r, orders, monthly, onOrders, id }: { title: string; r: Ca
   )
 }
 
-export default function CompareTab({ a, rates, settings, saved, initialB, ordersA, ordersB, onOrders, onCampaign }: Props) {
+export default function CompareTab({ a, rates, settings, saved, initialB, initialALabel, onCurrent, ordersA, ordersB, onOrders, onCampaign }: Props) {
   const [mode, setMode] = useState<CompareMode>(initialB ? 'saved' : 'scp')
   const [price, setPrice] = useState<number>(() => Math.round(a.input.price * 0.9 * 100) / 100)
   const [savedId, setSavedId] = useState<string>('')
@@ -71,10 +75,17 @@ export default function CompareTab({ a, rates, settings, saved, initialB, orders
     left = { ...a, label: `Harga ${rm(a.input.price)}` }
     right = Number.isFinite(price) && price > 0 ? withPrice(a, price) : null
   } else {
-    left = { ...a, label: 'Produk semasa' }
     const p = saved?.find((x) => x.id === savedId)
+    left = { ...a, label: !p && initialB && initialALabel ? initialALabel : 'Produk semasa' }
     right = p ? { label: p.name, input: p.input, cluster: p.cluster } : savedId === '' && initialB ? initialB : null
   }
+
+  const current = right ? { aLabel: left.label, bLabel: right.label, bInput: right.input, bCluster: right.cluster } : null
+  const key = JSON.stringify(current)
+  useEffect(() => {
+    onCurrent?.(current)
+    return () => onCurrent?.(null)
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const c = right ? compareScenarios(left, right, ordersA, ordersB, settings) : null
   const name = (w: 'a' | 'b') => (w === 'a' ? left.label : right!.label)

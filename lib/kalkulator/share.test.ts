@@ -13,7 +13,7 @@ describe('shareMessage', () => {
   it('message has fees and link only', () => {
     const r = calculate(input, DEFAULT_SETTINGS)
     const m = shareMessage(r, 'https://mulashopee-app.pages.dev')
-    expect(m).toBe(`Shopee potong ${rm(r.totalFees)} (${r.feePct!.toFixed(1)}%) untuk jualan ${rm(r.selling)} saya 😮 Kira caj produk anda percuma di Mula Shopee: https://mulashopee-app.pages.dev/kalkulator?ref=wa`)
+    expect(m).toBe(`Shopee potong ${rm(r.totalFees)} (${r.feePct!.toFixed(1)}%) untuk jualan ${rm(r.selling)} saya. Kira caj produk anda percuma di Mula Shopee: https://mulashopee-app.pages.dev/kalkulator?ref=wa`)
   })
 
   it('message never contains cost, profit, margin or ads', () => {
@@ -21,6 +21,11 @@ describe('shareMessage', () => {
     const m = shareMessage(r, 'https://x.test').toLowerCase()
     for (const w of ['untung', 'kos', 'margin', 'iklan', 'roas', 'payout']) expect(m).not.toContain(w)
     for (const v of [r.profit, r.cost, r.adsCost, r.payout]) expect(m).not.toContain(rm(v).toLowerCase())
+  })
+
+  it('message has no emoji (WhatsApp shows them as broken characters)', () => {
+    const m = shareMessage(calculate(input, DEFAULT_SETTINGS), 'https://x.test')
+    expect(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/u.test(m)).toBe(false)
   })
 
   it('zero selling does not break', () => {

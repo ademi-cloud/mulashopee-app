@@ -15,7 +15,7 @@ import { DEFAULT_RATES, DEFAULT_SETTINGS, defaultRate } from '../../lib/kalkulat
 import { suggest } from '../../lib/kalkulator/extras'
 import type { Scenario } from '../../lib/kalkulator/compare'
 import type { CalcInput, Cluster } from '../../lib/kalkulator/types'
-import { listProducts, savePendingIfAny, type SavedProduct } from '../lib/savedProducts'
+import { listProducts, savePendingIfAny, type SavedCompare, type SavedProduct } from '../lib/savedProducts'
 import { parseSaved, START, STORAGE_KEY, type Saved } from '../lib/calcStorage'
 
 function load(): Saved {
@@ -51,12 +51,17 @@ export default function Calculator() {
   const pendingDone = useRef(false)
   // Dari halaman Produk saya: Buka (muat produk) atau Banding (jadi Senario B).
   const nav = location.state as { load?: SavedProduct; compareWith?: SavedProduct } | null
-  const [initialB] = useState<Scenario | undefined>(() =>
-    nav?.compareWith ? { label: nav.compareWith.name, input: nav.compareWith.input, cluster: nav.compareWith.cluster } : undefined)
+  const [initialB] = useState<Scenario | undefined>(() => {
+    if (nav?.compareWith) return { label: nav.compareWith.name, input: nav.compareWith.input, cluster: nav.compareWith.cluster }
+    const c = nav?.load?.compare
+    return c ? { label: c.bLabel, input: c.bInput, cluster: c.bCluster } : undefined
+  })
+  const [initialALabel] = useState(() => nav?.load?.compare?.aLabel)
+  const [current, setCurrent] = useState<Omit<SavedCompare, 'ordersB'> | null>(null)
   useEffect(() => {
     if (!nav?.load && !nav?.compareWith) return
     const { load, compareWith } = nav
-    if (load) setState((s) => ({ ...s, input: load.input, cluster: load.cluster, ordersA: load.monthlyOrders ?? NaN, rateTouched: true }))
+    if (load) setState((s) => ({ ...s, input: load.input, cluster: load.cluster, ordersA: load.monthlyOrders ?? NaN, ordersB: load.compare ? load.compare.ordersB ?? NaN : s.ordersB, rateTouched: true }))
     if (compareWith) setState((s) => ({ ...s, ordersB: compareWith.monthlyOrders ?? NaN }))
     navigate({ hash: location.hash }, { replace: true, state: null })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -175,6 +180,8 @@ export default function Calculator() {
               settings={settings}
               saved={session ? (saved ?? []) : null}
               initialB={initialB}
+              initialALabel={initialALabel}
+              onCurrent={setCurrent}
               ordersA={state.ordersA}
               ordersB={state.ordersB}
               onOrders={(p) => setState((s) => ({ ...s, ...p }))}
@@ -183,7 +190,8 @@ export default function Calculator() {
           ) : (
             <ProfitTab r={result} roas={state.input.roas} suggestions={tips} onTab={goTab} />
           )}
-          <SaveProduct input={state.input} cluster={state.cluster} monthlyOrders={state.ordersA} loggedIn={!!session} onSaved={(p) => setSaved((l) => [p, ...(l ?? [])])} />
+          <SaveProduct input={state.input} cluster={state.cluster} monthlyOrders={state.ordersA}
+            compare={tab === '#banding' && current ? { ...current, ordersB: Number.isFinite(state.ordersB) ? state.ordersB : null } : null} loggedIn={!!session} onSaved={(p) => setSaved((l) => [p, ...(l ?? [])])} />
         </div>
       </main>
 

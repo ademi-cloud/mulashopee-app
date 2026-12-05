@@ -126,3 +126,8 @@ Susun atur tepat, teks kecil, warna kos iklan dalam bar, cara meminta nama produ
 
 ## 8. Bahagian pemilik
 Jalankan `0006_produk_simpanan.sql`, uji di preview, merge.
+
+## 9. Tambahan selepas ujian pemilik (5 Dis 2026, diluluskan)
+- **Simpan banding:** Simpan di tab Banding menyimpan A + B + pesanan sebulan kedua-dua (lajur `compare jsonb`, migrasi `0007_simpan_banding.sql`, had saiz 16 KB untuk `input` & `compare`).
+  Produk saya memaparkan rekod banding (⚖️) dengan A & B, pesanan sebulan boleh diubah, dan keputusan. Buka → tab Banding dengan A, B dan pesanan yang sama.
+- **Mesej WhatsApp:** emoji dibuang (dipaparkan sebagai "�" di WhatsApp): `… untuk jualan {harga jualan} saya. Kira caj produk anda …`.
