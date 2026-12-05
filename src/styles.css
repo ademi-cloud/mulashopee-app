@@ -265,6 +265,10 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .calc-save-guest a:not(.btn) { color: var(--blue); font-weight: 600; }
 .calc-nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .calc-notice { margin: 0 0 12px; }
+.calc-share { margin-top: 16px; display: grid; gap: 6px; }
+.calc-share-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-wa { background: #128C4B; color: #fff; border: 1px solid #128C4B; }
+.btn-wa:hover { background: #0e7a40; }
 .prod-main { padding-top: 8px; padding-bottom: 48px; max-width: 860px; }
 .prod-main h1 { margin: 8px 0 4px; }
 .prod-empty { display: grid; gap: 10px; justify-items: start; }

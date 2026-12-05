@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { rm } from '../../../lib/kalkulator/calc'
 import type { Suggestion } from '../../../lib/kalkulator/extras'
+import { shareMessage, whatsappUrl } from '../../../lib/kalkulator/share'
 import type { CalcResult, FeeLine } from '../../../lib/kalkulator/types'
 
 const COLORS: Record<FeeLine['key'] | 'cost' | 'ads' | 'profit', string> = {
@@ -78,6 +80,30 @@ export default function ProfitTab({ r, roas, suggestions, onTab }: { r: CalcResu
         <div><b className={r.profit < 0 ? 'calc-neg' : 'calc-pos'}>{hasProfit ? rm(r.profit) : '–'}</b><span>Untung bersih</span></div>
       </div>
       <Suggestions items={suggestions} onTab={onTab} />
+      <Share r={r} />
+    </div>
+  )
+}
+
+function Share({ r }: { r: CalcResult }) {
+  const [copied, setCopied] = useState(false)
+  const text = shareMessage(r, window.location.origin)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt('Salin mesej ini:', text)
+    }
+  }
+  return (
+    <div className="calc-share">
+      <span className="calc-lbl">Kongsi caj Shopee (tanpa kos &amp; untung anda)</span>
+      <div className="calc-share-row">
+        <a className="btn btn-wa btn-sm" href={whatsappUrl(text)} target="_blank" rel="noreferrer">Kongsi ke WhatsApp</a>
+        <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? 'Disalin ✓' : 'Salin mesej'}</button>
+      </div>
     </div>
   )
 }
