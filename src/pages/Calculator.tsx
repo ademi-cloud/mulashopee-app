@@ -3,9 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
 import InputPanel from '../components/calc/InputPanel'
 import OtherFees from '../components/calc/OtherFees'
+import CompareTab from '../components/calc/CompareTab'
 import PriceTab from '../components/calc/PriceTab'
 import ProfitTab from '../components/calc/ProfitTab'
-import ScpTab from '../components/calc/ScpTab'
 import { useAuth } from '../lib/auth'
 import { useFeeRates } from '../lib/feeRates'
 import { supabase } from '../lib/supabase'
@@ -26,7 +26,7 @@ function load(): Saved {
 const TABS = [
   { hash: '', label: 'Kira untung' },
   { hash: '#harga', label: 'Cari harga jual' },
-  { hash: '#scp', label: 'Banding SCP' },
+  { hash: '#banding', label: 'Banding' },
 ]
 
 const SOURCES: [string, string][] = [
@@ -43,7 +43,8 @@ export default function Calculator() {
   const navigate = useNavigate()
   const fee = useFeeRates(supabase)
   const [state, setState] = useState<Saved>(load)
-  const tab = TABS.some((t) => t.hash === location.hash) ? location.hash : ''
+  const hash = location.hash === '#scp' ? '#banding' : location.hash // pautan lama
+  const tab = TABS.some((t) => t.hash === hash) ? hash : ''
 
   useEffect(() => {
     document.title = 'Kalkulator Caj Shopee — Mula Shopee'
@@ -114,8 +115,17 @@ export default function Calculator() {
             <p className="muted">Memuatkan kadar…</p>
           ) : tab === '#harga' ? (
             <PriceTab input={state.input} settings={settings} target={state.target} onTarget={(target) => setState((s) => ({ ...s, target }))} onUsePrice={(price) => { patch({ price }); goTab('') }} />
-          ) : tab === '#scp' ? (
-            <ScpTab input={state.input} settings={settings} rates={rates} cluster={state.cluster} onCampaign={(campaign) => patch({ campaign })} />
+          ) : tab === '#banding' ? (
+            <CompareTab
+              a={{ label: 'Produk semasa', input: state.input, cluster: state.cluster }}
+              rates={rates}
+              settings={settings}
+              saved={session ? [] : null}
+              ordersA={state.ordersA}
+              ordersB={state.ordersB}
+              onOrders={(p) => setState((s) => ({ ...s, ...p }))}
+              onCampaign={(campaign) => patch({ campaign })}
+            />
           ) : (
             <ProfitTab r={result} roas={state.input.roas} suggestions={tips} onTab={goTab} />
           )}

@@ -66,7 +66,7 @@ export function suggest(r: CalcResult, input: CalcInput, s?: Pick<FeeSettings, '
     out.push({ id: 'low-margin', text: `Margin anda ${p1(r.marginPct)}. Semak harga, kos dan baucar, atau cari harga untuk margin yang lebih sihat.`, action: { label: 'Cari harga jual', to: '#harga' } })
   }
   if (r.feePct !== null && r.feePct > 20) {
-    out.push({ id: 'high-fees', text: `Caj Shopee ${p1(r.feePct)} daripada harga jualan. Bandingkan dengan dan tanpa SCP, dan semak kadar komisen sub-kategori anda.`, action: { label: 'Banding SCP', to: '#scp' } })
+    out.push({ id: 'high-fees', text: `Caj Shopee ${p1(r.feePct)} daripada harga jualan. Bandingkan dengan dan tanpa SCP, dan semak kadar komisen sub-kategori anda.`, action: { label: 'Banding', to: '#banding' } })
   }
   const items = Math.max(0, input.price) * Math.max(1, Math.round(input.qty || 1))
   if (items > 0 && input.voucher > items * 0.1) {
