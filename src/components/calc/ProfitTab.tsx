@@ -3,13 +3,14 @@ import { rm } from '../../../lib/kalkulator/calc'
 import type { Suggestion } from '../../../lib/kalkulator/extras'
 import type { CalcResult, FeeLine } from '../../../lib/kalkulator/types'
 
-const COLORS: Record<FeeLine['key'] | 'cost' | 'profit', string> = {
+const COLORS: Record<FeeLine['key'] | 'cost' | 'ads' | 'profit', string> = {
   commission: '#E75224',
   transaction: '#F37421',
   platform: '#2C3688',
   scp: '#02749C',
   preorder: '#2D3E54',
   cost: '#a39b95',
+  ads: '#7c3aed',
   profit: '#11785a',
 }
 
@@ -37,10 +38,13 @@ export function Suggestions({ items, onTab }: { items: Suggestion[]; onTab: (has
   )
 }
 
-export default function ProfitTab({ r, suggestions, onTab }: { r: CalcResult; suggestions: Suggestion[]; onTab: (hash: string) => void }) {
+export default function ProfitTab({ r, roas, suggestions, onTab }: { r: CalcResult; roas?: number; suggestions: Suggestion[]; onTab: (hash: string) => void }) {
+  const hasProfit = r.cost > 0 || r.adsCost > 0
+  const afterCost = Math.max(r.payout - Math.min(r.cost, Math.max(r.payout, 0)), 0)
   const parts = [
     ...r.fees.filter((f) => f.amount > 0).map((f) => ({ k: f.label, c: COLORS[f.key], v: f.amount })),
     { k: 'Kos barang & lain', c: COLORS.cost, v: Math.min(r.cost, Math.max(r.payout, 0)) },
+    { k: 'Kos iklan', c: COLORS.ads, v: Math.min(r.adsCost, afterCost) },
     { k: 'Untung', c: COLORS.profit, v: Math.max(r.profit, 0) },
   ].filter((p) => p.v > 0)
   const base = parts.reduce((a, p) => a + p.v, 0) || 1
@@ -59,9 +63,10 @@ export default function ProfitTab({ r, suggestions, onTab }: { r: CalcResult; su
             <tr key={f.key}><td>{f.label}<small>{f.detail}</small></td><td className="calc-neg">−{rm(f.amount)}</td></tr>
           ))}
           <tr className="calc-tot"><td>Payout ke Seller Balance</td><td>{rm(r.payout)}</td></tr>
-          {r.cost > 0 && (
+          {hasProfit && (
             <>
-              <tr><td>Kos barang &amp; lain</td><td className="calc-neg">−{rm(r.cost)}</td></tr>
+              {r.cost > 0 && <tr><td>Kos barang &amp; lain</td><td className="calc-neg">−{rm(r.cost)}</td></tr>}
+              {r.adsCost > 0 && <tr><td>Kos iklan{roas ? ` (ROAS ${roas})` : ''}<small>Harga jualan ÷ ROAS</small></td><td className="calc-neg">−{rm(r.adsCost)}</td></tr>}
               <tr className="calc-tot"><td>Untung bersih</td><td className={r.profit < 0 ? 'calc-neg' : 'calc-pos'}>{rm(r.profit)}</td></tr>
             </>
           )}
@@ -70,7 +75,7 @@ export default function ProfitTab({ r, suggestions, onTab }: { r: CalcResult; su
       <div className="calc-kpi">
         <div><b>{rm(r.totalFees)}</b><span>Jumlah caj</span></div>
         <div><b>{pct(r.feePct)}</b><span>Caj / harga jualan</span></div>
-        <div><b className={r.profit < 0 ? 'calc-neg' : 'calc-pos'}>{r.cost > 0 ? rm(r.profit) : '–'}</b><span>Untung bersih</span></div>
+        <div><b className={r.profit < 0 ? 'calc-neg' : 'calc-pos'}>{hasProfit ? rm(r.profit) : '–'}</b><span>Untung bersih</span></div>
       </div>
       <Suggestions items={suggestions} onTab={onTab} />
     </div>

@@ -27,6 +27,13 @@ describe('priceFor', () => {
     expect(priceFor({ kind: 'pct', value: 95 }, base, S)).toBeNull()
   })
 
+  it('priceFor accounts for ads', () => {
+    const plain = priceFor({ kind: 'rm', value: 10 }, base, S)!
+    const withAds = priceFor({ kind: 'rm', value: 10 }, { ...base, roas: 8 }, S)!
+    expect(withAds).toBeGreaterThan(plain)
+    expect(calculate({ ...base, roas: 8, price: withAds }, S).profit).toBeGreaterThanOrEqual(10)
+  })
+
   it('priceFor returns a price with 2 decimals', () => {
     const p = priceFor({ kind: 'rm', value: 7.33 }, base, S)!
     expect(Math.round(p * 100) / 100).toBe(p)

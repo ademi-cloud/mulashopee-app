@@ -117,7 +117,7 @@ export default function Calculator() {
           ) : tab === '#scp' ? (
             <ScpTab input={state.input} settings={settings} rates={rates} cluster={state.cluster} onCampaign={(campaign) => patch({ campaign })} />
           ) : (
-            <ProfitTab r={result} suggestions={tips} onTab={goTab} />
+            <ProfitTab r={result} roas={state.input.roas} suggestions={tips} onTab={goTab} />
           )}
         </div>
       </main>
