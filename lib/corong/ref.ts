@@ -1,6 +1,6 @@
 /** Sumber (ref) & pengenalan pelawat tanpa nama untuk Dashboard Corong. */
 
-export type KV = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+export type KV = { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void }
 export type Page = 'kalkulator' | 'landing' | 'login' | 'panduan' | 'lain'
 export type TrackEvent = 'visit' | 'calc_use' | 'save' | 'share_wa'
 
