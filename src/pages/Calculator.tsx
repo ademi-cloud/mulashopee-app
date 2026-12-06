@@ -17,6 +17,7 @@ import type { Scenario } from '../../lib/kalkulator/compare'
 import type { CalcInput, Cluster } from '../../lib/kalkulator/types'
 import { clearPending, listProducts, savePendingIfAny, type SavedCompare, type SavedProduct } from '../lib/savedProducts'
 import { parseSaved, START, STORAGE_KEY, type Saved } from '../lib/calcStorage'
+import { track } from '../lib/track'
 
 function load(): Saved {
   try {
@@ -126,9 +127,18 @@ export default function Calculator() {
   const result = useMemo(() => (settings ? calculate(state.input, settings) : null), [state.input, settings])
   const tips = useMemo(() => (result && settings ? suggest(result, state.input, settings) : []), [result, state.input, settings])
 
-  const patch = (p: Partial<CalcInput>) =>
+  const used = useRef(false)
+  const markUse = () => {
+    if (used.current) return
+    used.current = true
+    track('calc_use', 'kalkulator')
+  }
+  const patch = (p: Partial<CalcInput>) => {
+    markUse()
     setState((s) => ({ ...s, input: { ...s.input, ...p }, rateTouched: s.rateTouched || 'ratePct' in p }))
-  const rateContext = (p: { sellerType?: CalcInput['sellerType']; cluster?: Cluster; scp?: boolean }) =>
+  }
+  const rateContext = (p: { sellerType?: CalcInput['sellerType']; cluster?: Cluster; scp?: boolean }) => {
+    markUse()
     setState((s) => {
       const sellerType = p.sellerType ?? s.input.sellerType
       const cluster = p.cluster ?? s.cluster
@@ -140,6 +150,7 @@ export default function Calculator() {
         input: { ...s.input, sellerType, scp, campaign: scp ? s.input.campaign : false, newSeller: sellerType === 'mp' ? s.input.newSeller : false, msme: sellerType === 'mp' && scp ? s.input.msme : false, ratePct: defaultRate(rates, sellerType, cluster, scp) },
       }
     })
+  }
   const goTab = (hash: string) => {
     navigate({ hash }, { replace: true })
     document.getElementById('calc-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
