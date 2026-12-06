@@ -45,3 +45,34 @@ describe('track', () => {
     expect(currentRef(memory({ 'mulashopee-ref': 'ig' }))).toBe('ig')
   })
 })
+
+import { makeSend } from './track'
+describe('makeSend', () => {
+  it('falls back to fetch when sendBeacon throws or refuses', () => {
+    for (const beacon of [() => { throw new Error('old browser') }, () => false]) {
+      const fetched: string[] = []
+      const send = makeSend({ sendBeacon: beacon as never }, ((u: string) => { fetched.push(u); return Promise.resolve(new Response(null)) }) as never)
+      expect(() => send('/api/track', '{}')).not.toThrow()
+      expect(fetched).toEqual(['/api/track'])
+    }
+  })
+  it('uses beacon when it works', () => {
+    const fetched: string[] = []
+    makeSend({ sendBeacon: () => true }, ((u: string) => { fetched.push(u); return Promise.resolve(new Response(null)) }) as never)('/api/track', '{}')
+    expect(fetched).toEqual([])
+  })
+})
+
+describe('daily dedupe in browser', () => {
+  it('sends each event/page once per Malaysia day', () => {
+    const kv = memory()
+    const sent: string[] = []
+    const send = (_u: string, b: string) => void sent.push(JSON.parse(b).page)
+    const day1 = new Date('2026-12-06T03:00:00Z')
+    track('visit', 'kalkulator', { kv, send, now: day1 })
+    track('visit', 'kalkulator', { kv, send, now: day1 })
+    track('visit', 'landing', { kv, send, now: day1 })
+    track('visit', 'kalkulator', { kv, send, now: new Date('2026-12-06T16:30:00Z') }) // 00:30 MYT 7 Dis
+    expect(sent).toEqual(['kalkulator', 'landing', 'kalkulator'])
+  })
+})

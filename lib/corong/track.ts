@@ -29,3 +29,28 @@ export function sameOrigin(headers: { get(name: string): string | null }, url: s
   if (origin && origin !== new URL(url).origin) return false
   return true
 }
+
+/** Baca badan permintaan sehingga `max` bait sahaja. Lebih → null (dan berhenti membaca). */
+export async function readBounded(body: ReadableStream<Uint8Array> | null, max: number): Promise<string | null> {
+  if (!body) return ''
+  const reader = body.getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      void reader.cancel().catch(() => {})
+      return null
+    }
+    parts.push(value)
+  }
+  const all = new Uint8Array(size)
+  let o = 0
+  for (const p of parts) {
+    all.set(p, o)
+    o += p.byteLength
+  }
+  return new TextDecoder().decode(all)
+}

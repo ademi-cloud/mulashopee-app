@@ -44,3 +44,9 @@ export async function loadFunnel(client: RpcClient, p: Period, today: string = t
   if (error) throw new Error(error.message)
   return data as FunnelData
 }
+
+const ORDER: (keyof Stages)[] = ['visitors', 'signups', 'readers', 'paid', 'coaching']
+/** Ada langkah yang lebih besar daripada langkah sebelumnya (peratus > 100%)? */
+export function hasOver100(s: Stages): boolean {
+  return ORDER.some((k, i) => i > 0 && (s[ORDER[i - 1]] ?? 0) > 0 && (s[k] ?? 0) > (s[ORDER[i - 1]] ?? 0))
+}

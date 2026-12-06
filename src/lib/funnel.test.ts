@@ -27,3 +27,12 @@ describe('funnel helpers', () => {
     await expect(loadFunnel(bad, '7d', '2026-12-06')).rejects.toThrow('x')
   })
 })
+
+import { hasOver100 } from './funnel'
+describe('hasOver100', () => {
+  it('detects a step larger than the previous step', () => {
+    expect(hasOver100({ visitors: 100, signups: 10, readers: 25, paid: 1, coaching: 0 })).toBe(true)
+    expect(hasOver100({ visitors: 100, signups: 10, readers: 5, paid: 1, coaching: 0 })).toBe(false)
+    expect(hasOver100({ visitors: 0, signups: 3, readers: 0, paid: 0, coaching: 0 })).toBe(false)
+  })
+})

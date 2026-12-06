@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { normalizeRef } from '../../lib/corong/ref'
-import { conversionPct, loadFunnel, PERIODS, type FunnelData, type Period, type Stages } from '../lib/funnel'
+import { conversionPct, hasOver100, loadFunnel, PERIODS, type FunnelData, type Period, type Stages } from '../lib/funnel'
 import { supabase } from '../lib/supabase'
 
 const STEPS: { key: keyof Stages; label: string }[] = [
@@ -66,6 +66,9 @@ export default function FunnelCard() {
               })}
             </ul>
             <p className="muted small">Anggaran: setiap langkah dikira dalam tempoh dipilih (bukan mengikut kumpulan orang yang sama).</p>
+            {hasOver100(s) && (
+              <p className="muted small">Peratus melebihi 100% bermaksud ramai pengguna lama (daftar sebelum tempoh ini) juga aktif dalam tempoh ini — angka tetap betul.</p>
+            )}
 
             <h3 className="funnel-sub">Ikut sumber</h3>
             {data.by_source.length === 0 ? (

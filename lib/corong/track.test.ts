@@ -39,3 +39,18 @@ describe('sameOrigin', () => {
     expect(sameOrigin(h({}), url)).toBe(true)
   })
 })
+
+import { readBounded } from './track'
+describe('readBounded', () => {
+  const stream = (chunks: string[]) => new ReadableStream<Uint8Array>({ start(c) { for (const x of chunks) c.enqueue(new TextEncoder().encode(x)); c.close() } })
+  it('returns text within limit', async () => {
+    expect(await readBounded(stream(['{"a":', '1}']), 1024)).toBe('{"a":1}')
+    expect(await readBounded(null, 1024)).toBe('')
+  })
+  it('stops reading past the limit', async () => {
+    let pulled = 0
+    const endless = new ReadableStream<Uint8Array>({ pull(c) { pulled++; c.enqueue(new Uint8Array(600)) } })
+    expect(await readBounded(endless, 1024)).toBeNull()
+    expect(pulled).toBeLessThan(5)
+  })
+})

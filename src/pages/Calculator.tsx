@@ -158,7 +158,13 @@ export default function Calculator() {
   const reviewed = settings ? new Date(`${settings.reviewedOn}T00:00:00`).toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
   return (
-    <div className="calc-page">
+    <div
+      className="calc-page"
+      onChangeCapture={(e) => {
+        // Mana-mana input kalkulator (termasuk tab Harga & Banding) dikira sebagai "mengira"; nama produk tidak.
+        if ((e.target as HTMLElement).id !== 'save-name') markUse()
+      }}
+    >
       <header className="landing-nav container">
         <Logo />
         {session ? (

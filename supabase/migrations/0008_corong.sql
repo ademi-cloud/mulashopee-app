@@ -63,6 +63,10 @@ create table if not exists public.guide_reads (
   primary key (user_id, lesson_id)
 );
 create index if not exists guide_reads_first_read_idx on public.guide_reads (first_read_at);
+-- Status percuma pada masa dibaca, supaya kiraan tidak berubah jika panduan kemudian ditukar percuma ↔ berbayar.
+alter table public.guide_reads add column if not exists was_free boolean;
+update public.guide_reads g set was_free = (l.product is null)
+from public.lessons l where l.id = g.lesson_id and g.was_free is null;
 
 alter table public.guide_reads enable row level security;
 -- Tiada policy: tulis hanya melalui mark_guide_read, baca hanya melalui funnel_summary.
@@ -73,8 +77,8 @@ create or replace function public.mark_guide_read(p_id bigint)
 returns void
 language sql volatile security definer set search_path = public
 as $$
-  insert into public.guide_reads (user_id, lesson_id)
-  select auth.uid(), l.id
+  insert into public.guide_reads (user_id, lesson_id, was_free)
+  select auth.uid(), l.id, (l.product is null)
   from public.lessons l
   where l.id = p_id
     and auth.uid() is not null
@@ -134,8 +138,9 @@ begin
   s_read as (
     select g.user_id, coalesce(p.signup_ref, 'sebelum rekod') as ref
     from public.guide_reads g
-    join public.lessons l on l.id = g.lesson_id and l.kind = 'panduan' and l.product is null
+    join public.lessons l on l.id = g.lesson_id and l.kind = 'panduan'
     join public.profiles p on p.id = g.user_id and not p.is_admin
+    where coalesce(g.was_free, l.product is null)
     group by g.user_id, p.signup_ref
     having (min(g.first_read_at) at time zone tz)::date between p_from and p_to
   ),
