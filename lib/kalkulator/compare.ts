@@ -38,7 +38,7 @@ export function withPrice(a: Scenario, price: number): Scenario {
   return { label: `Harga ${rm(price)}`, cluster: a.cluster, input: { ...a.input, price } }
 }
 
-const orders = (x: number | null) => (x !== null && Number.isFinite(x) && x > 0 ? Math.round(x) : null)
+const orders = (x: number | null) => (x !== null && Number.isFinite(x) && x > 0 ? Math.min(1000000, Math.round(x)) : null)
 
 export function compareScenarios(sa: Scenario, sb: Scenario, ordersA: number | null, ordersB: number | null, s: FeeSettings): CompareResult {
   const a = calculate(sa.input, s)
@@ -61,4 +61,32 @@ export function compareScenarios(sa: Scenario, sb: Scenario, ordersA: number | n
 function need(known: number, perOrder: number): number | null {
   if (perOrder <= 0) return null
   return Math.max(0, Math.ceil(known / perOrder - 1e-9))
+}
+
+/** Ayat keputusan banding (teks biasa). */
+export function verdictText(c: CompareResult, aLabel: string, bLabel: string): string {
+  const name = (w: 'a' | 'b') => (w === 'a' ? aLabel : bLabel)
+  const other = (w: 'a' | 'b') => (w === 'a' ? 'b' : 'a')
+  const per = (w: 'a' | 'b') => (w === 'a' ? c.a.profit : c.b.profit)
+  const month = (w: 'a' | 'b') => (w === 'a' ? c.monthlyA : c.monthlyB)
+  const better = (va: number, vb: number) => (va >= vb ? aLabel : bLabel)
+
+  if (c.needed) {
+    const who = c.needed.who
+    const known = other(who)
+    const km = month(known)!
+    if (km <= 0 && per(who) <= 0) return `Kedua-dua pilihan rugi. ${name(known)} rugi ${rm(-km)} sebulan; ${name(who)} rugi ${rm(-per(who))} sepesanan.`
+    if (c.needed.orders === null) return `${name(who)} rugi sepesanan — tiada jumlah pesanan yang boleh menyamai ${name(known)}.`
+    if (km <= 0) return `${name(known)} rugi ${rm(-km)} sebulan. ${name(who)} untung ${rm(per(who))} sepesanan, jadi lebih baik.`
+    return `${name(who)} perlu sekurang-kurangnya ${c.needed.orders.toLocaleString('en-MY')} pesanan sebulan untuk sama untung dengan ${name(known)} (${rm(km)} sebulan).`
+  }
+  if (c.diffMonthly !== null) {
+    const ma = c.monthlyA!, mb = c.monthlyB!
+    if (ma < 0 && mb < 0) return `Kedua-dua pilihan rugi. ${better(ma, mb)} kurang rugi ${rm(c.diffMonthly)} sebulan.`
+    if (c.winner === 'sama') return 'Kedua-dua pilihan sama untung sebulan.'
+    return `${name(c.winner)} untung lebih ${rm(c.diffMonthly)} sebulan.`
+  }
+  if (c.a.profit < 0 && c.b.profit < 0) return `Kedua-dua pilihan rugi sepesanan. ${better(c.a.profit, c.b.profit)} kurang rugi ${rm(c.diffPerOrder)} sepesanan.`
+  if (c.winner === 'sama') return 'Kedua-dua pilihan sama untung sepesanan.'
+  return `${name(c.winner)} untung lebih ${rm(c.diffPerOrder)} sepesanan. Isi pesanan sebulan untuk banding jumlah untung.`
 }

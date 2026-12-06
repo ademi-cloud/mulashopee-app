@@ -265,6 +265,8 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .calc-save-guest a:not(.btn) { color: var(--blue); font-weight: 600; }
 .calc-nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .calc-notice { margin: 0 0 12px; }
+.calc-notice-actions { display: inline-flex; gap: 12px; margin-left: 6px; }
+.calc-notice-actions .btn-link { color: inherit; font-weight: 700; text-decoration: underline; }
 .calc-share { margin-top: 16px; display: grid; gap: 6px; }
 .calc-share-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn-wa { background: #128C4B; color: #fff; border: 1px solid #128C4B; }
