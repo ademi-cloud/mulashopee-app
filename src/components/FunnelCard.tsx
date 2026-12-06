@@ -22,6 +22,7 @@ export default function FunnelCard() {
     let live = true
     setLoading(true)
     setFailed(false)
+    setData(null) // jangan paparkan angka tempoh lama semasa memuatkan
     loadFunnel(supabase, period)
       .then((d) => live && setData(d))
       .catch(() => live && setFailed(true))

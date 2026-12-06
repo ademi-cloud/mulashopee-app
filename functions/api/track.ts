@@ -1,6 +1,6 @@
 // Rekod acara tanpa nama untuk Dashboard Corong (lawatan, mengira, simpan, kongsi).
 // Tiada IP / user agent disimpan. Satu baris sehari bagi (pelawat, acara, halaman).
-import { parseTrack, MAX_TRACK_BYTES } from '../../lib/corong/track'
+import { parseTrack, sameOrigin, MAX_TRACK_BYTES } from '../../lib/corong/track'
 import { serviceHeaders } from '../../lib/panduan/supabase'
 
 interface Env {
@@ -9,6 +9,7 @@ interface Env {
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+  if (!sameOrigin(request.headers, request.url)) return new Response(null, { status: 403 })
   const len = Number(request.headers.get('content-length') ?? '0')
   if (len > MAX_TRACK_BYTES) return new Response(null, { status: 413 })
   const parsed = parseTrack(await request.text())

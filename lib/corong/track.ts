@@ -20,3 +20,12 @@ export function parseTrack(text: string): { ok: true; row: TrackRow } | { ok: fa
   const ref = normalizeRef(typeof b.ref === 'string' ? b.ref : null) ?? DIRECT
   return { ok: true, row: { visitor_id: visitor, event: b.event as TrackEvent, page: b.page as Page, ref } }
 }
+
+/** Tolak permintaan pelayar dari laman lain (Sec-Fetch-Site / Origin). Tidak menghalang curl — had kadar Cloudflare untuk itu. */
+export function sameOrigin(headers: { get(name: string): string | null }, url: string): boolean {
+  const site = headers.get('sec-fetch-site')
+  if (site && site !== 'same-origin') return false
+  const origin = headers.get('origin')
+  if (origin && origin !== new URL(url).origin) return false
+  return true
+}

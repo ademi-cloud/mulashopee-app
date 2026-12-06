@@ -118,8 +118,12 @@ begin
     from public.site_events
     where day between p_from and p_to and ref not like 'test%'
   ),
+  -- Satu sumber bagi setiap pelawat: sumber bukan 'terus' yang pertama dalam tempoh, jika ada.
   s_visit as (
-    select distinct visitor_id, ref from ev where event = 'visit'
+    select distinct on (e.visitor_id) e.visitor_id, e.ref
+    from public.site_events e
+    where e.event = 'visit' and e.day between p_from and p_to and e.ref not like 'test%'
+    order by e.visitor_id, (e.ref = 'terus'), e.at
   ),
   s_signup as (
     select p.id, coalesce(p.signup_ref, 'sebelum rekod') as ref
@@ -167,6 +171,8 @@ begin
     from all_rows
     where ref not like 'test%'
     group by ref
+    order by visitors desc, signups desc, ref
+    limit 20  -- jadual ringkas; sumber kecil/palsu tidak memenuhi skrin
   ),
   guides as (
     select l.id, l.title, count(*)::int as readers

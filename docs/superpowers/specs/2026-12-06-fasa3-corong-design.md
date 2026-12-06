@@ -130,7 +130,7 @@ Panduan popular: 1. … (34)  2. … (21) …
   hantar acara, pengesahan badan `/api/track` (UUID, acara/halaman tidak sah → 400, > 1 KB → 413), peratus tukar (÷0 → `–`).
 - Migrasi 0008 pada PostgreSQL tempatan: anon/authenticated tiada akses terus ke `site_events`/`guide_reads`;
   `funnel_summary` ditolak untuk bukan admin; acara berulang sehari → satu baris; `mark_guide_read` menolak panduan berbayar
-  yang tidak dibeli; `handle_new_user` menyimpan ref & visitor_id; angka corong betul untuk data contoh.
+  yang tidak dibeli; `handle_new_user` menyimpan ref (visitor_id tidak disimpan); angka corong betul untuk data contoh.
 - Playwright (data palsu): `?ref=tiktok` → acara dihantar dengan ref; Kongsi/Simpan menghantar acara; dashboard memaparkan
   corong, sumber, tempoh dan panduan popular.
 - Preview: pemilik buka pautan `?ref=test`, daftar akaun ujian, baca panduan, semak dashboard.

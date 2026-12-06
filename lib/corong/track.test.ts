@@ -25,3 +25,17 @@ describe('parseTrack', () => {
     expect(parseTrack(body({ x: 'a'.repeat(2000) }))).toEqual({ ok: false, status: 413 })
   })
 })
+
+import { sameOrigin } from './track'
+describe('sameOrigin', () => {
+  const h = (o: Record<string, string>) => new Headers(o)
+  const url = 'https://mulashopee-app.pages.dev/api/track'
+  it('rejects cross-site browser requests', () => {
+    expect(sameOrigin(h({ 'sec-fetch-site': 'cross-site' }), url)).toBe(false)
+    expect(sameOrigin(h({ origin: 'https://evil.example' }), url)).toBe(false)
+  })
+  it('accepts same-origin', () => {
+    expect(sameOrigin(h({ 'sec-fetch-site': 'same-origin', origin: 'https://mulashopee-app.pages.dev' }), url)).toBe(true)
+    expect(sameOrigin(h({}), url)).toBe(true)
+  })
+})
