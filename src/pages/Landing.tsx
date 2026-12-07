@@ -104,11 +104,11 @@ export default function Landing() {
           <div className="card offer offer-main">
             <span className="tier">Done with you</span>
             <h3>Personal Coaching</h3>
-            <strong className="price">RM2,000 <span className="price-sub">/ RM5,000</span></strong>
+            <strong className="price"><span className="price-sub">Dari</span> RM997</strong>
             <ul className="checklist">
-              <li>Personal Coaching — RM2,000</li>
-              <li>Group Coaching — RM5,000</li>
-              <li>Audit kedai & pelan pertumbuhan</li>
+              <li>Ads & Affiliate — RM997 (2 jam + 1 jam semak progress)</li>
+              <li>Full Marketing — RM1,997 (8 jam)</li>
+              <li>Group Coaching — RM4,997 (20 jam)</li>
               <li>Termasuk semua kandungan berbayar</li>
             </ul>
             <a className="btn btn-primary" href={coachingUrl}>Bayar & daftar coaching</a>
