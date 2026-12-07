@@ -27,3 +27,10 @@ Semua pakej membuka semua kandungan berbayar dalam app (webhook `product=coachin
 - Caj BCL (pembeli tanggung caj gateway) — pemilik akan putuskan kemudian.
 - Quick Audit (RM0).
 - Landing page coaching baru dalam HTML (ganti laman Canva), selepas pemilik beri contoh.
+
+## Tambahan: landing page coaching di BCL (8 Dis 2026)
+- Pemilik pilih landing page di atas borang BCL Personal Coaching (15144), dibina dengan pembina blok BCL. Borang bayaran kekal di bawah, tanpa butang tambahan.
+- Kandungan ikut laman Canva lama (`mulashopee.my.canva.site/personalcoaching`) dengan harga baru. Quick Audit dan "Bermula RMXXX" tidak dimasukkan.
+- Gambar dari Drive pemilik, dimampatkan ke `public/coaching/` dan dimuat naik ke media BCL.
+- Dibina dan disemak dahulu pada borang draf 24257 (webhook, homepage dan affiliate dimatikan), kemudian disalin ke 15144. Borang draf telah dinyahaktifkan.
+- Ditolak: landing page dalam bentuk gambar sahaja (sukar dibaca di telefon, lambat dimuat, perlu buat semula bila harga berubah).
