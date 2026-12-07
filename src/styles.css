@@ -338,3 +338,4 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 @media (max-width: 520px) {
   .funnel-steps li { grid-template-columns: 92px 1fr 48px 48px; gap: 6px; }
 }
+.funnel-desc { margin: 2px 0 0; }

@@ -38,8 +38,11 @@ export default function FunnelCard() {
   return (
     <section className="mt">
       <div className="funnel-head">
-        <h2 className="section-label">Corong</h2>
-        <div className="funnel-periods" role="group" aria-label="Tempoh">
+        <div>
+          <h2 className="section-label">Perjalanan pelanggan (funnel)</h2>
+          <p className="muted small funnel-desc">Berapa ramai pelawat yang daftar, baca panduan, dan akhirnya membeli.</p>
+        </div>
+        <div className="funnel-periods" role="group" aria-label="Tempoh perjalanan pelanggan">
           {PERIODS.map((p) => (
             <button key={p.id} type="button" className={`tab${period === p.id ? ' active' : ''}`} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</button>
           ))}
@@ -47,7 +50,7 @@ export default function FunnelCard() {
       </div>
       <div className="card funnel-card">
         {failed ? (
-          <p className="alert error">Data corong belum tersedia (jalankan 0008_corong.sql).</p>
+          <p className="alert error">Data perjalanan pelanggan belum tersedia (jalankan 0008_corong.sql).</p>
         ) : !s ? (
           <p className="muted">{loading ? 'Memuatkan…' : 'Tiada data.'}</p>
         ) : (
