@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, supabaseConfigured, type Profile } from './supabase'
+import { NO_TRACK_KEY } from '../../lib/corong/ref'
 
 type AuthState = {
   session: Session | null
@@ -24,6 +25,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle()
     setProfile((data as Profile | null) ?? null)
+    // Pelayar admin tidak dikira dalam Dashboard Corong.
+    if ((data as Profile | null)?.is_admin) {
+      try {
+        window.localStorage.setItem(NO_TRACK_KEY, '1')
+      } catch {
+        /* storan disekat */
+      }
+    }
   }
 
   useEffect(() => {

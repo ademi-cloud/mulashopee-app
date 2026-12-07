@@ -4,6 +4,7 @@ import Logo from '../components/Logo'
 import { useAuth } from '../lib/auth'
 import { safeNext } from '../lib/savedProducts'
 import { supabase, supabaseConfigured } from '../lib/supabase'
+import { currentRef } from '../lib/track'
 
 export default function Login() {
   const { session } = useAuth()
@@ -27,7 +28,7 @@ export default function Login() {
     const { error } =
       mode === 'login'
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })
+        : await supabase.auth.signUp({ email, password, options: { data: { full_name: name, ref: currentRef() } } })
     setBusy(false)
     if (error) {
       setMessage({ type: 'error', text: error.message })

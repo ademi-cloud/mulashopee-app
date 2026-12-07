@@ -9,9 +9,12 @@ import Calculator from './pages/Calculator'
 import SavedProducts from './pages/SavedProducts'
 import MemberLayout from './components/MemberLayout'
 import { RequireAdmin, RequireAuth } from './components/Guards'
+import Tracker from './components/Tracker'
 
 export default function App() {
   return (
+    <>
+    <Tracker />
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
@@ -27,5 +30,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }

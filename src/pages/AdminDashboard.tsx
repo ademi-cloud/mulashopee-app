@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import FeeRatesForm from '../components/FeeRatesForm'
+import FunnelCard from '../components/FunnelCard'
 import PublishGuides from '../components/PublishGuides'
 import { useAuth } from '../lib/auth'
 import { formatRM, greeting, longDate, percentChange } from '../lib/format'
@@ -70,6 +71,8 @@ export default function AdminDashboard() {
           <span className="stat-sub">+{summary?.users_month ?? 0} bulan ini · {summary?.buyers_total ?? 0} pembeli</span>
         </div>
       </div>
+
+      <FunnelCard />
 
       <PublishGuides />
 

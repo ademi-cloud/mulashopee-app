@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { rm } from '../../../lib/kalkulator/calc'
 import type { Suggestion } from '../../../lib/kalkulator/extras'
 import { shareMessage, whatsappUrl } from '../../../lib/kalkulator/share'
+import { track } from '../../lib/track'
 import type { CalcResult, FeeLine } from '../../../lib/kalkulator/types'
 
 const COLORS: Record<FeeLine['key'] | 'cost' | 'ads' | 'profit', string> = {
@@ -89,6 +90,7 @@ function Share({ r }: { r: CalcResult }) {
   const [copied, setCopied] = useState(false)
   const text = shareMessage(r, window.location.origin)
   async function copy() {
+    track('share_wa', 'kalkulator')
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)
@@ -101,7 +103,7 @@ function Share({ r }: { r: CalcResult }) {
     <div className="calc-share">
       <span className="calc-lbl">Kongsi caj Shopee (tanpa kos &amp; untung anda)</span>
       <div className="calc-share-row">
-        <a className="btn btn-wa btn-sm" href={whatsappUrl(text)} target="_blank" rel="noreferrer">Kongsi ke WhatsApp</a>
+        <a className="btn btn-wa btn-sm" href={whatsappUrl(text)} target="_blank" rel="noreferrer" onClick={() => track('share_wa', 'kalkulator')}>Kongsi ke WhatsApp</a>
         <button type="button" className="btn btn-outline btn-sm" onClick={copy}>{copied ? 'Disalin ✓' : 'Salin mesej'}</button>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { rm } from '../../../lib/kalkulator/calc'
 import type { CalcInput, Cluster } from '../../../lib/kalkulator/types'
 import { supabase } from '../../lib/supabase'
 import { saveProduct, updateProduct, writePending, type SavedCompare, type SavedProduct } from '../../lib/savedProducts'
+import { track } from '../../lib/track'
 
 type Props = {
   input: CalcInput
@@ -55,6 +56,7 @@ export default function SaveProduct({ input, cluster, monthlyOrders, compare, lo
     onSaved(p)
     onOpened({ id: p.id, name: p.name })
     setStatus('saved')
+    track('save', 'kalkulator')
   }
 
   function update() {
@@ -66,6 +68,7 @@ export default function SaveProduct({ input, cluster, monthlyOrders, compare, lo
       if (!found) return saveNew(opened.name) // sudah dipadam di tempat lain → simpan sebagai baru
       onUpdated({ id: opened.id, ...patch })
       setStatus('updated')
+      track('save', 'kalkulator')
     })
   }
 
@@ -76,6 +79,7 @@ export default function SaveProduct({ input, cluster, monthlyOrders, compare, lo
       writePending({ name: name.trim(), input, cluster, monthlyOrders: orders, compare: compare ?? null })
       setStep('closed')
       setStatus('guest')
+      track('save', 'kalkulator')
       return
     }
     run(() => saveNew(name.trim()))

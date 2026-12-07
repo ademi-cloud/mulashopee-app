@@ -22,7 +22,11 @@ export default function GuidePage() {
     if (!guide?.unlocked) return
     supabase.rpc('guide_body', { p_id: guide.id }).then(({ data, error }) => {
       if (error) setError(error.message)
-      else setBody((data as GuideBlock[] | null) ?? [])
+      else {
+        setBody((data as GuideBlock[] | null) ?? [])
+        // Rekod bacaan untuk Dashboard Corong (ralat diabaikan).
+        void Promise.resolve(supabase.rpc('mark_guide_read', { p_id: guide.id })).catch(() => {})
+      }
     })
   }, [guide?.id, guide?.unlocked])
 
