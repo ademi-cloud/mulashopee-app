@@ -339,3 +339,12 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   .funnel-steps li { grid-template-columns: 92px 1fr 48px 48px; gap: 6px; }
 }
 .funnel-desc { margin: 2px 0 0; }
+
+/* Panduan: tajuk dahulu, bab bila ditekan */
+.module-toggle { width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 18px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.module-toggle:hover { border-color: var(--ink); }
+.module-caret { color: var(--brand); font-size: 1.1rem; width: 1em; }
+.module-name { font-weight: 700; font-size: 1.05rem; color: var(--blue); }
+.module-count { margin-left: auto; color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.module-body { margin-top: 10px; padding-left: 12px; border-left: 3px solid #fde3d9; }
+.module-body .upsell { margin-bottom: 10px; }

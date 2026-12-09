@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { useCatalog } from '../lib/catalog'
 import { supabase } from '../lib/supabase'
 import type { GuideBlock } from '../../lib/panduan/types'
+import { panduanHref } from '../lib/panduanOpen'
 
 export default function GuidePage() {
   const { id } = useParams()
@@ -49,7 +50,7 @@ export default function GuidePage() {
 
   return (
     <article className="guide-page">
-      <Link className="guide-back" to="/ahli/panduan">← Panduan</Link>
+      <Link className="guide-back" to={panduanHref(guide.module)}>← Panduan</Link>
       <p className="section-label">{guide.module}</p>
       <h1 className="page-title">{guide.title}</h1>
       {guide.description && <p className="lead">{guide.description}</p>}
